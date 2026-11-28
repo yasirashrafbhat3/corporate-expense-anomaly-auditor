@@ -1,0 +1,3 @@
+expense_id,employee_id,department,category,amount,expense_date,vendor,actual_anomaly,K-Means,Isolation Forest,LOF,Isolation Forest (Amount Only),Category-wise IQR,result
+EXP0995,EMP101,Marketing,Accommodation,36615.263614099444,2025-11-17,Food Express,1,0,0,1,1,1,False Negative
+EXP0998,EMP115,IT,Software,36296.928887586924,2025-04-18,Cloud Services,1,0,0,0,1,1,False Negative

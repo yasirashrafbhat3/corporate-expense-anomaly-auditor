@@ -1,0 +1,37 @@
+expense_id,employee_id,department,category,amount,expense_date,vendor,actual_anomaly,K-Means,Isolation Forest,LOF,Isolation Forest (Amount Only),Category-wise IQR,result
+EXP0008,EMP128,Finance,Food,326.97,2025-12-06,Office World,0,1,1,0,0,0,False Positive
+EXP0017,EMP124,Marketing,Food,324.03,2025-03-03,Tech Solutions,0,0,1,0,0,0,False Positive
+EXP0020,EMP132,Finance,Food,233.04,2025-06-28,ABC Travels,0,0,1,1,1,0,False Positive
+EXP0058,EMP122,Marketing,Food,322.18,2025-08-03,ABC Travels,0,0,1,1,0,0,False Positive
+EXP0144,EMP102,Finance,Training,1854.44,2025-03-03,Tech Solutions,0,0,1,0,0,0,False Positive
+EXP0189,EMP121,HR,Food,311.16,2025-05-31,Learning Hub,0,0,1,0,1,0,False Positive
+EXP0206,EMP143,Marketing,Office Supplies,2162.1,2025-12-31,ABC Travels,0,0,1,1,0,0,False Positive
+EXP0210,EMP117,Marketing,Office Supplies,992.11,2025-11-01,ABC Travels,0,0,1,0,0,0,False Positive
+EXP0251,EMP126,Finance,Food,815.65,2025-01-22,Tech Solutions,0,0,1,0,0,0,False Positive
+EXP0297,EMP102,Marketing,Office Supplies,546.22,2025-11-30,City Transport,0,0,1,0,0,0,False Positive
+EXP0313,EMP121,Finance,Training,3722.45,2025-03-30,ABC Travels,0,0,1,1,0,0,False Positive
+EXP0338,EMP132,HR,Software,6602.5,2025-01-27,Learning Hub,0,0,1,1,0,0,False Positive
+EXP0342,EMP116,Finance,Food,325.68,2025-05-01,ABC Travels,0,0,1,0,0,0,False Positive
+EXP0357,EMP120,Marketing,Software,3182.71,2025-11-30,Food Express,0,0,1,1,0,0,False Positive
+EXP0384,EMP117,Marketing,Food,366.52,2025-09-28,Global Hotels,0,0,1,0,0,0,False Positive
+EXP0405,EMP134,Marketing,Software,1369.63,2025-01-24,Global Hotels,0,0,1,0,0,0,False Positive
+EXP0418,EMP120,Marketing,Software,1947.48,2025-01-31,ABC Travels,0,0,1,0,0,0,False Positive
+EXP0483,EMP146,Sales,Office Supplies,398.68,2025-11-29,ABC Travels,0,0,1,1,0,0,False Positive
+EXP0501,EMP149,IT,Office Supplies,1201.18,2025-11-01,Learning Hub,0,0,1,0,0,0,False Positive
+EXP0505,EMP106,IT,Office Supplies,652.05,2025-11-02,Food Express,0,1,1,0,0,0,False Positive
+EXP0583,EMP129,HR,Food,218.45,2025-04-18,Food Express,0,0,1,0,1,0,False Positive
+EXP0619,EMP135,Marketing,Food,220.88,2025-02-12,Cloud Services,0,0,1,0,1,0,False Positive
+EXP0662,EMP135,IT,Accommodation,7785.42,2025-03-24,Food Express,0,0,1,0,0,0,False Positive
+EXP0683,EMP141,Finance,Office Supplies,580.25,2025-04-28,Cloud Services,0,0,1,1,0,0,False Positive
+EXP0686,EMP128,Marketing,Travel,5586.95,2025-12-01,ABC Travels,0,1,1,0,0,0,False Positive
+EXP0713,EMP119,IT,Travel,1881.31,2025-01-29,Global Hotels,0,0,1,0,0,0,False Positive
+EXP0732,EMP134,IT,Food,292.35,2025-12-30,Office World,0,0,1,1,1,0,False Positive
+EXP0761,EMP144,Marketing,Travel,6115.49,2025-01-01,Tech Solutions,0,0,1,0,0,0,False Positive
+EXP0798,EMP107,Finance,Travel,5431.14,2025-01-13,Office World,0,0,1,0,0,0,False Positive
+EXP0799,EMP135,IT,Office Supplies,396.89,2025-12-03,Office World,0,0,1,0,0,0,False Positive
+EXP0811,EMP104,IT,Food,208.29,2025-04-06,Office World,0,0,1,1,1,0,False Positive
+EXP0817,EMP110,Marketing,Food,422.22,2025-01-25,Global Hotels,0,0,1,0,0,0,False Positive
+EXP0845,EMP120,Finance,Food,947.97,2025-01-30,Office World,0,0,1,1,0,0,False Positive
+EXP0868,EMP112,IT,Software,1898.28,2025-12-30,Food Express,0,0,1,1,0,0,False Positive
+EXP0872,EMP123,HR,Food,340.46,2025-01-26,Food Express,0,1,1,1,0,0,False Positive
+EXP0908,EMP121,IT,Food,388.92,2025-06-28,Food Express,0,0,1,0,0,0,False Positive
