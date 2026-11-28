@@ -1,0 +1,6 @@
+model,true_positives,false_positives,true_negatives,false_negatives,precision,recall,f1_score
+K-Means,10,12,981,2,0.4545,0.8333,0.5882
+Isolation Forest,0,36,957,12,0.0,0.0,0.0
+LOF,11,31,962,1,0.2619,0.9167,0.4074
+Isolation Forest (Amount Only),12,19,974,0,0.3871,1.0,0.5581
+Category-wise IQR,12,0,993,0,1.0,1.0,1.0

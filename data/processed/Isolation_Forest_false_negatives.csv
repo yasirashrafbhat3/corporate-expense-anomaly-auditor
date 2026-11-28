@@ -1,0 +1,13 @@
+expense_id,employee_id,department,category,amount,expense_date,vendor,actual_anomaly,K-Means,Isolation Forest,LOF,Isolation Forest (Amount Only),Category-wise IQR,result
+EXP0989,EMP124,IT,Office Supplies,49641.76045495329,2025-01-20,Cloud Services,1,1,0,1,1,1,False Negative
+EXP0990,EMP147,Finance,Training,42336.12201635562,2025-01-24,Tech Solutions,1,1,0,1,1,1,False Negative
+EXP0991,EMP129,Finance,Software,49900.87602044044,2025-10-13,Tech Solutions,1,1,0,1,1,1,False Negative
+EXP0992,EMP134,Marketing,Training,33546.6723621738,2025-02-11,City Transport,1,1,0,1,1,1,False Negative
+EXP0993,EMP146,HR,Food,42044.92831694629,2025-07-26,Cloud Services,1,1,0,1,1,1,False Negative
+EXP0994,EMP150,IT,Office Supplies,53793.85613889169,2025-10-18,ABC Travels,1,1,0,1,1,1,False Negative
+EXP0995,EMP101,Marketing,Accommodation,36615.263614099444,2025-11-17,Food Express,1,0,0,1,1,1,False Negative
+EXP0996,EMP140,Sales,Software,35578.84522672253,2025-02-23,Learning Hub,1,1,0,1,1,1,False Negative
+EXP0997,EMP143,Marketing,Travel,58524.55979749294,2025-07-11,ABC Travels,1,1,0,1,1,1,False Negative
+EXP0998,EMP115,IT,Software,36296.928887586924,2025-04-18,Cloud Services,1,0,0,0,1,1,False Negative
+EXP0999,EMP107,Sales,Software,37827.55738950504,2025-01-16,Tech Solutions,1,1,0,1,1,1,False Negative
+EXP1000,EMP137,HR,Food,59088.47816713014,2025-03-22,Cloud Services,1,1,0,1,1,1,False Negative

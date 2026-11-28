@@ -1,0 +1,13 @@
+expense_id,employee_id,department,category,amount,expense_date,vendor,actual_anomaly,K-Means,Isolation Forest,LOF,Isolation Forest (Amount Only),Category-wise IQR,result
+EXP0008,EMP128,Finance,Food,326.97,2025-12-06,Office World,0,1,1,0,0,0,False Positive
+EXP0043,EMP102,Finance,Office Supplies,2442.06,2025-12-04,Tech Solutions,0,1,0,0,0,0,False Positive
+EXP0045,EMP148,Marketing,Office Supplies,1746.75,2025-02-02,Tech Solutions,0,1,0,0,0,0,False Positive
+EXP0225,EMP124,Sales,Training,1225.5,2025-11-01,Office World,0,1,0,1,0,0,False Positive
+EXP0254,EMP134,IT,Office Supplies,1803.25,2025-01-26,Global Hotels,0,1,0,1,0,0,False Positive
+EXP0326,EMP147,Finance,Software,1303.89,2025-12-28,Food Express,0,1,0,0,0,0,False Positive
+EXP0385,EMP125,Finance,Travel,3567.96,2025-11-30,Cloud Services,0,1,0,0,0,0,False Positive
+EXP0449,EMP144,Finance,Office Supplies,2282.85,2025-12-30,Food Express,0,1,0,0,0,0,False Positive
+EXP0505,EMP106,IT,Office Supplies,652.05,2025-11-02,Food Express,0,1,1,0,0,0,False Positive
+EXP0686,EMP128,Marketing,Travel,5586.95,2025-12-01,ABC Travels,0,1,1,0,0,0,False Positive
+EXP0872,EMP123,HR,Food,340.46,2025-01-26,Food Express,0,1,1,1,0,0,False Positive
+EXP0894,EMP107,Marketing,Training,2798.97,2025-03-31,ABC Travels,0,1,0,0,0,0,False Positive

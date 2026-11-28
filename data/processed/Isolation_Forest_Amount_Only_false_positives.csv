@@ -1,0 +1,20 @@
+expense_id,employee_id,department,category,amount,expense_date,vendor,actual_anomaly,K-Means,Isolation Forest,LOF,Isolation Forest (Amount Only),Category-wise IQR,result
+EXP0020,EMP132,Finance,Food,233.04,2025-06-28,ABC Travels,0,0,1,1,1,0,False Positive
+EXP0131,EMP122,IT,Accommodation,8903.8,2025-10-30,Global Hotels,0,0,0,0,1,0,False Positive
+EXP0189,EMP121,HR,Food,311.16,2025-05-31,Learning Hub,0,0,1,0,1,0,False Positive
+EXP0220,EMP113,HR,Food,227.65,2025-09-04,Global Hotels,0,0,0,0,1,0,False Positive
+EXP0360,EMP115,IT,Food,275.11,2025-02-25,City Transport,0,0,0,1,1,0,False Positive
+EXP0374,EMP121,HR,Food,249.95,2025-08-20,Tech Solutions,0,0,0,0,1,0,False Positive
+EXP0511,EMP144,IT,Food,274.94,2025-01-21,City Transport,0,0,0,0,1,0,False Positive
+EXP0548,EMP127,Finance,Food,254.98,2025-11-12,Learning Hub,0,0,0,0,1,0,False Positive
+EXP0559,EMP138,Sales,Food,219.1,2025-06-14,Global Hotels,0,0,0,0,1,0,False Positive
+EXP0583,EMP129,HR,Food,218.45,2025-04-18,Food Express,0,0,1,0,1,0,False Positive
+EXP0611,EMP109,HR,Food,226.87,2025-06-11,Tech Solutions,0,0,0,0,1,0,False Positive
+EXP0619,EMP135,Marketing,Food,220.88,2025-02-12,Cloud Services,0,0,1,0,1,0,False Positive
+EXP0658,EMP122,IT,Food,228.49,2025-09-17,City Transport,0,0,0,0,1,0,False Positive
+EXP0732,EMP134,IT,Food,292.35,2025-12-30,Office World,0,0,1,1,1,0,False Positive
+EXP0811,EMP104,IT,Food,208.29,2025-04-06,Office World,0,0,1,1,1,0,False Positive
+EXP0821,EMP116,HR,Food,265.81,2025-11-27,Tech Solutions,0,0,0,0,1,0,False Positive
+EXP0836,EMP142,Marketing,Accommodation,8928.29,2025-03-18,Global Hotels,0,0,0,0,1,0,False Positive
+EXP0877,EMP138,IT,Accommodation,8975.96,2025-06-03,Office World,0,0,0,0,1,0,False Positive
+EXP0915,EMP127,HR,Office Supplies,309.21,2025-04-02,City Transport,0,0,0,1,1,0,False Positive
