@@ -1,4 +1,6 @@
 
+from pathlib import Path
+
 import pandas as pd
 
 from sklearn.model_selection import StratifiedGroupKFold
@@ -20,6 +22,9 @@ from transformation import create_features
 
 RANDOM_STATE = 42
 N_SPLITS = 4
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+PROCESSED_DIR = PROJECT_ROOT / "data" / "processed"
+LABELS_PATH = PROCESSED_DIR / "synthetic_test_labels.csv"
 
 BUSINESS_COLUMNS = [
     "employee_id",
@@ -151,9 +156,7 @@ def evaluate_models():
     cleaned, invalid = clean_expenses(expenses)
 
     # 2. Load benchmark labels
-    labels = pd.read_csv(
-        "data/processed/synthetic_test_labels.csv"
-    )
+    labels = pd.read_csv(LABELS_PATH)
 
     positive_ids = set(
         labels.loc[
@@ -393,10 +396,8 @@ def evaluate_models():
     for name, prediction_series in predictions.items():
         results[name] = prediction_series.astype(int)
 
-    results.to_csv(
-        "data/processed/model_predictions.csv",
-        index=False,
-    )
+    PROCESSED_DIR.mkdir(parents=True, exist_ok=True)
+    results.to_csv(PROCESSED_DIR / "model_predictions.csv", index=False)
 
     print("\nTransaction-level prediction report saved.")
     print("Records:", len(results))
@@ -463,7 +464,7 @@ def evaluate_models():
     evaluation_report = pd.DataFrame(evaluation_rows)
 
     evaluation_report.to_csv(
-        "data/processed/model_evaluation_summary.csv",
+        PROCESSED_DIR / "model_evaluation_summary.csv",
         index=False,
     )
 

@@ -61,7 +61,7 @@ def create_features(df):
     return transformed_df, feature_matrix
 
 
-def transform_expenses(df):
+def transform_expenses(df, verbose=True):
     """
     Backward-compatible transformation for the existing pipeline.
     Fits a scaler on the supplied complete dataset.
@@ -78,9 +78,10 @@ def transform_expenses(df):
         index=feature_matrix.index,
     )
 
-    print("Feature engineering completed.")
-    print(f"Records processed: {len(transformed_df)}")
-    print(f"ML features created: {scaled_features.shape[1]}")
+    if verbose:
+        print("Feature engineering completed.")
+        print(f"Records processed: {len(transformed_df)}")
+        print(f"ML features created: {scaled_features.shape[1]}")
 
     return transformed_df, scaled_features, scaler
 

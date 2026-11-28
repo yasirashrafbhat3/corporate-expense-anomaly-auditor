@@ -3,8 +3,9 @@ import pandas as pd
 from pathlib import Path
 
 
-INPUT_FILE = "data/processed/model_predictions.csv"
-OUTPUT_DIR = Path("data/processed")
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+INPUT_FILE = PROJECT_ROOT / "data" / "processed" / "model_predictions.csv"
+OUTPUT_DIR = PROJECT_ROOT / "data" / "processed"
 
 MODEL_COLUMNS = [
     "K-Means",
