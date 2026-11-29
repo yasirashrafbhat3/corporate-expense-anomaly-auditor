@@ -13,6 +13,8 @@ from src.anomaly_detection import (
 from src.rules import detect_rules
 from src.duplicates import detect_fuzzy_duplicates
 from src.risk import compute_risk
+from src.eda import run_eda
+from src.feature_selection import select_features
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_PROCESSED_DIR = PROJECT_ROOT / "data" / "processed"
 REQUIRED_EXPENSE_COLUMNS = [
@@ -91,6 +93,25 @@ def run_audit(expenses, budgets=None, verbose=True):
     report = detect_fuzzy_duplicates(report)
     report = compute_risk(report)
     summary = _build_summary(report, invalid, duplicates)
+
+    # --- EDA + feature selection (rubric 1.1 & 1.4) ---
+    eda_result = None
+    fs_result = None
+    if getattr(engine_flags, 'run_eda', True):
+        try:
+            eda_result = run_eda(report, verbose=verbose)
+            notes.append('EDA outputs written to data/processed/eda/')
+        except Exception as e:
+            notes.append(f'EDA failed: {e}')
+            if verbose: print(f"[engine] EDA failed: {e}")
+        try:
+            _t, _f, _sc = transform_expenses(cleaned, verbose=False)
+            fs_result = select_features(_f, cleaned['category'], verbose=False)
+            notes.append('Feature-selection outputs written')
+        except Exception as e:
+            notes.append(f'Feature selection failed: {e}')
+            if verbose: print(f"[engine] FS failed: {e}")
+
     return AuditResult(report, cleaned, invalid, duplicates, summary, notes, source, budgets_df)
 
 def _build_summary(report, invalid, duplicates):

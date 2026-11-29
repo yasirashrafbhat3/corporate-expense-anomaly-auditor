@@ -1,12 +1,18 @@
 EDA SUMMARY
 ==================================================
-Rows: 1005  Columns: 8
+Rows: 1005  Columns: 34
 
 Missing values:
-  none
+  duplicate_group: 995 (99.0%)
 
 Numeric overview:
   amount: mean=3832.1541 median=2908.09 skew=6.9942 std=5096.8046
+  risk_score: mean=3.2394 median=1.22 skew=7.2695 std=7.3113
+  iqr_score: mean=437.8332 median=0.0 skew=10.2028 std=4168.7893
+  kmeans_score: mean=3.9886 median=4.0283 skew=-0.1618 std=0.3294
+  if_score: mean=0.5146 median=0.5135 skew=0.3505 std=0.0143
+  lof_score: mean=1.0047 median=1.0017 skew=8.5924 std=0.0197
+  models_flagged: mean=0.0657 median=0.0 skew=7.2882 std=0.4011
 
 Outliers by category (IQR 1.5x):
   Accommodation: 1 (0.61%) above 12519.53

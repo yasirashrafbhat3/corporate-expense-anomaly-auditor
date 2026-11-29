@@ -93,6 +93,108 @@ def _outlier_profile(df: pd.DataFrame, col: str = "amount") -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
+
+
+def _plot_visualizations(df, out_dir, verbose=True):
+    """Generate PNG plots for rubric 1.1 visual analysis."""
+    try:
+        import matplotlib
+        matplotlib.use("Agg")
+        import matplotlib.pyplot as plt
+        import numpy as np
+    except ImportError:
+        if verbose: print("[eda] matplotlib not installed, skipping plots")
+        return {}
+
+    plots_made = []
+    amount = pd.to_numeric(df.get("amount", pd.Series(dtype=float)), errors="coerce").dropna()
+
+    # 1. Histogram of amount
+    if not amount.empty:
+        fig, ax = plt.subplots(figsize=(8, 4.5))
+        ax.hist(amount, bins=40, color="#14B8A6", edgecolor="white", alpha=0.85)
+        ax.set_title("Distribution of Expense Amounts", fontsize=13, fontweight="bold")
+        ax.set_xlabel("Amount (INR)"); ax.set_ylabel("Count")
+        ax.grid(axis="y", alpha=0.3)
+        fig.tight_layout()
+        path = out_dir / "plot_amount_histogram.png"
+        fig.savefig(path, dpi=110); plt.close(fig); plots_made.append(path.name)
+
+    # 2. Log-transformed amount histogram
+    if not amount.empty and (amount > 0).all():
+        fig, ax = plt.subplots(figsize=(8, 4.5))
+        ax.hist(np.log1p(amount), bins=40, color="#0D9488", edgecolor="white", alpha=0.85)
+        ax.set_title("Distribution of log1p(Amount) — Transformation Justification", fontsize=13, fontweight="bold")
+        ax.set_xlabel("log1p(Amount)"); ax.set_ylabel("Count")
+        ax.grid(axis="y", alpha=0.3)
+        fig.tight_layout()
+        path = out_dir / "plot_amount_log_histogram.png"
+        fig.savefig(path, dpi=110); plt.close(fig); plots_made.append(path.name)
+
+    # 3. Boxplot per category
+    if not amount.empty and "category" in df.columns:
+        df2 = df.assign(amount=pd.to_numeric(df["amount"], errors="coerce")).dropna(subset=["amount"])
+        cats = df2["category"].astype("string").unique().tolist()
+        data = [df2.loc[df2["category"] == c, "amount"].values for c in cats]
+        if data:
+            fig, ax = plt.subplots(figsize=(10, 5))
+            bp = ax.boxplot(data, tick_labels=cats, patch_artist=True, showfliers=True)
+            for patch in bp["boxes"]:
+                patch.set_facecolor("#14B8A6"); patch.set_alpha(0.7)
+            ax.set_title("Expense Amount Distribution by Category — Outlier Visualisation", fontsize=13, fontweight="bold")
+            ax.set_ylabel("Amount (INR)")
+            plt.setp(ax.get_xticklabels(), rotation=30, ha="right")
+            ax.grid(axis="y", alpha=0.3)
+            fig.tight_layout()
+            path = out_dir / "plot_amount_boxplot_by_category.png"
+            fig.savefig(path, dpi=110); plt.close(fig); plots_made.append(path.name)
+
+    # 4. Correlation heatmap
+    num_cols = ["amount", "risk_score", "iqr_score", "kmeans_score", "if_score", "lof_score"]
+    present = [c for c in num_cols if c in df.columns]
+    if len(present) < 2:
+        # Raw input may only have `amount`. Use any numeric columns present.
+        present = df.select_dtypes(include=["number"]).columns.tolist()[:6]
+    if len(present) >= 2:
+        corr = df[present].apply(pd.to_numeric, errors="coerce").corr()
+        fig, ax = plt.subplots(figsize=(7, 6))
+        im = ax.imshow(corr, cmap="RdYlGn_r", vmin=-1, vmax=1)
+        ax.set_xticks(range(len(corr.columns))); ax.set_yticks(range(len(corr.index)))
+        ax.set_xticklabels(corr.columns, rotation=45, ha="right")
+        ax.set_yticklabels(corr.index)
+        for i in range(len(corr)):
+            for j in range(len(corr.columns)):
+                v = corr.iloc[i, j]
+                if not pd.isna(v):
+                    ax.text(j, i, f"{v:.2f}", ha="center", va="center", fontsize=9,
+                            color="white" if abs(v) > 0.5 else "black")
+        ax.set_title("Correlation Matrix of Numeric Features", fontsize=13, fontweight="bold")
+        fig.colorbar(im, ax=ax, fraction=0.045)
+        fig.tight_layout()
+        path = out_dir / "plot_correlation_heatmap.png"
+        fig.savefig(path, dpi=110); plt.close(fig); plots_made.append(path.name)
+
+    # 5. Missing values bar
+    missing = df.isna().sum()
+    missing = missing[missing > 0]
+    fig, ax = plt.subplots(figsize=(8, 4))
+    if len(missing) > 0:
+        ax.bar(missing.index, missing.values, color="#F59E0B", alpha=0.85)
+        ax.set_title("Missing Values by Column", fontsize=13, fontweight="bold")
+        ax.set_ylabel("Missing count"); ax.tick_params(axis="x", rotation=30)
+    else:
+        ax.text(0.5, 0.5, "No missing values in dataset", ha="center", va="center", fontsize=12)
+        ax.axis("off")
+    ax.grid(axis="y", alpha=0.3)
+    fig.tight_layout()
+    path = out_dir / "plot_missing_values.png"
+    fig.savefig(path, dpi=110); plt.close(fig); plots_made.append(path.name)
+
+    if verbose:
+        print(f"[eda] Generated {len(plots_made)} plots: {', '.join(plots_made)}")
+    return {"plots": plots_made}
+
+
 def run_eda(df: pd.DataFrame, out_dir: Path | None = None, verbose: bool = True) -> dict:
     """Run the full EDA suite and write CSVs. Returns summary dict."""
     out_dir = Path(out_dir) if out_dir else EDA_DIR
@@ -149,6 +251,9 @@ def run_eda(df: pd.DataFrame, out_dir: Path | None = None, verbose: bool = True)
             lines.append(f"  {r['category']}: {r['outliers_high'] + r['outliers_low']} "
                          f"({r['outlier_pct']}%) above {r['upper_fence']}")
     (out_dir / "eda_summary.txt").write_text("\n".join(lines), encoding="utf-8")
+
+    # Visualizations (rubric 1.1)
+    result["plots"] = _plot_visualizations(df, out_dir, verbose)
 
     if verbose:
         print("\n".join(lines))
