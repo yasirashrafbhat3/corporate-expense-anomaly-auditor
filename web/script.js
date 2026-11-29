@@ -2,7 +2,7 @@
 
 // DATA LAYER — single integration point
 const API = {
-  baseUrl: 'http://localhost:8000',
+  baseUrl: 'https://expense-auditor-api.onrender.com',
   async fetchAudit() {
     if (!this.baseUrl) return structuredClone(DEMO_DATA);
     const r = await fetch(`${this.baseUrl}/api/audit`);
