@@ -1,0 +1,2 @@
+column,count,mean,median,std,min,q1,q3,max,skew,kurtosis
+amount,1005,3832.1541,2908.09,5096.8046,208.29,1364.85,5278.69,59088.4782,6.9942,60.9873

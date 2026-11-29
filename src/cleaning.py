@@ -82,6 +82,36 @@ def _blank_mask(series):
     return series.isna() | text.isna() | text.eq("") | text.str.lower().isin(["nan", "<na>", "none"])
 
 
+
+
+def impute_missing(df, verbose=True):
+    """Impute missing numeric values with medians before validation.
+
+    This is a *policy decision*: the caller opts in. When `impute=False`
+    the caller gets the original drop-invalid-rows behaviour. When True,
+    median imputation is applied to `amount` and any other numeric column,
+    and missing categorical values are left for rejection downstream.
+
+    Documented as a limitation: median imputation is simple but loses
+    per-row variance. Justified because corporate expense datasets often
+    have systematically missing fields (e.g. amount for rejected claims).
+    """
+    out = df.copy()
+    numeric_cols = out.select_dtypes(include=["number"]).columns.tolist()
+    imputed = {}
+    for c in numeric_cols:
+        if out[c].isna().any():
+            med = out[c].median()
+            n = int(out[c].isna().sum())
+            out[c] = out[c].fillna(med)
+            imputed[c] = {"count": n, "median": float(med) if med == med else None}
+    if verbose and imputed:
+        print("Imputation applied:")
+        for c, info in imputed.items():
+            print(f"  {c}: {info['count']} values filled with median {info['median']}")
+    return out, imputed
+
+
 def clean_expenses(df, verbose=True):
     """Clean expense data and separate records that cannot be audited.
 

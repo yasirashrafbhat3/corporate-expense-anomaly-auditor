@@ -39,6 +39,7 @@ def _parse_args(argv=None):
         help="Directory to write reports into.")
     parser.add_argument("--json-summary", action="store_true",
         help="Print a machine-readable JSON summary to stdout.")
+    parser.add_argument("--no-eda", action="store_true", help="Skip EDA and feature-selection reports.")
     parser.add_argument("--quiet", "-q", action="store_true",
         help="Suppress progress output from the pipeline.")
     return parser.parse_args(argv)
@@ -75,6 +76,8 @@ def _print_human_summary(summary, source, out_dir):
 def main(argv=None) -> int:
     args = _parse_args(argv)
     verbose = not args.quiet
+    from src.engine import engine_flags
+    engine_flags.run_eda = not args.no_eda
     out_dir = Path(args.out).expanduser().resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
 

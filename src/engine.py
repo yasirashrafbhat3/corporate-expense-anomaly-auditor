@@ -20,6 +20,13 @@ REQUIRED_EXPENSE_COLUMNS = [
     "amount", "expense_date", "payment_method", "vendor",
 ]
 MIN_VALID_ROWS = 10
+
+
+class _EngineFlags:
+    run_eda = True
+
+
+engine_flags = _EngineFlags()
 SUPPORTED_SUFFIXES = {".csv", ".xlsx", ".xls"}
 
 @dataclass
@@ -32,6 +39,8 @@ class AuditResult:
     notes: list = field(default_factory=list)
     source_path: Optional[str] = None
     budgets: Optional[pd.DataFrame] = None
+    eda: dict | None = None
+    feature_selection: dict | None = None
     def to_summary_json(self, indent: int = 2) -> str:
         return json.dumps(self.summary, indent=indent, default=str)
 

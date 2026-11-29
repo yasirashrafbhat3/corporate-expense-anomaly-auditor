@@ -1,0 +1,20 @@
+feature,F_score,p_value,significant
+category_Food,1.7662466827663418e+17,0.0,True
+category_Training,8.028394012574296e+16,0.0,True
+category_Office Supplies,7.679333403331934e+16,0.0,True
+category_Travel,6.308023867022633e+16,0.0,True
+category_Accommodation,3.6796805890965336e+16,0.0,True
+log_amount,260.0626,0.0,True
+payment_method_Debit Card,3.031,0.010094,True
+payment_method_Credit Card,1.8047,0.109215,False
+expense_weekday,1.1995,0.307346,False
+department_Sales,1.0467,0.388758,False
+department_Finance,1.0245,0.401745,False
+payment_method_Cash,1.023,0.402629,False
+department_Marketing,0.9442,0.451417,False
+department_HR,0.844,0.51852,False
+expense_month,0.7337,0.598252,False
+department_IT,0.5692,0.723654,False
+expense_day,0.5668,0.725547,False
+payment_method_Bank Transfer,0.3297,0.895167,False
+category_Software,-2.4876713841779656e+16,,False

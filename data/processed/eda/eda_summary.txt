@@ -1,0 +1,17 @@
+EDA SUMMARY
+==================================================
+Rows: 1005  Columns: 8
+
+Missing values:
+  none
+
+Numeric overview:
+  amount: mean=3832.1541 median=2908.09 skew=6.9942 std=5096.8046
+
+Outliers by category (IQR 1.5x):
+  Accommodation: 1 (0.61%) above 12519.53
+  Food: 2 (1.26%) above 2067.39
+  Office Supplies: 2 (1.2%) above 3661.67
+  Software: 4 (2.21%) above 11196.64
+  Training: 2 (1.2%) above 8299.61
+  Travel: 1 (0.59%) above 9810.1

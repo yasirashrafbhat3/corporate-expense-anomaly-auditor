@@ -49,5 +49,12 @@ def write_reports(result, out_dir):
         dup.to_excel(writer, sheet_name="Duplicates", index=False)
         if result.invalid is not None and len(result.invalid) > 0:
             result.invalid.to_excel(writer, sheet_name="Invalid", index=False)
+        if getattr(result, "eda", None):
+            if not result.eda["numeric_summary"].empty:
+                result.eda["numeric_summary"].to_excel(writer, sheet_name="EDA Numeric", index=False)
+            if not result.eda["outlier_profile"].empty:
+                result.eda["outlier_profile"].to_excel(writer, sheet_name="EDA Outliers", index=False)
+        if getattr(result, "feature_selection", None) and result.feature_selection.get("anova") is not None:
+            result.feature_selection["anova"].to_excel(writer, sheet_name="Feature Selection", index=False)
     written.append(xlsx_path)
     return written

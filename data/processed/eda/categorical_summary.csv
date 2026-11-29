@@ -1,0 +1,16 @@
+column,value,count,pct
+department,IT,208,20.7
+department,Sales,205,20.4
+department,HR,200,19.9
+department,Marketing,196,19.5
+department,Finance,196,19.5
+category,Software,181,18.01
+category,Travel,170,16.92
+category,Office Supplies,166,16.52
+category,Training,166,16.52
+category,Accommodation,163,16.22
+category,Food,159,15.82
+payment_method,Cash,267,26.57
+payment_method,Credit Card,254,25.27
+payment_method,Bank Transfer,244,24.28
+payment_method,Debit Card,240,23.88
