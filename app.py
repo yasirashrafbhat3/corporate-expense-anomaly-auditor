@@ -1,466 +1,229 @@
-from pathlib import Path
+"""Corporate Expense Anomaly Auditor — Streamlit dashboard.
+
+Uses the same engine (src/engine.run_audit) as the CLI (main.py).
+"""
+from __future__ import annotations
 import sys
+from pathlib import Path
 
 import pandas as pd
 import plotly.express as px
 import streamlit as st
 
-# Make the existing src modules importable
 PROJECT_ROOT = Path(__file__).resolve().parent
-sys.path.insert(0, str(PROJECT_ROOT / "src"))
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
 
-from cleaning import clean_expenses
-from transformation import transform_expenses
-from anomaly_detection import (
-    detect_anomalies,
-    detect_category_iqr,
-    build_explanations,
-)
+from src.engine import run_audit  # noqa: E402
 
-st.set_page_config(
-    page_title="Corporate Expense Anomaly Auditor",
-    page_icon="🔎",
-    layout="wide",
-)
-
+st.set_page_config(page_title="Corporate Expense Anomaly Auditor", page_icon="🔎", layout="wide")
 st.title("Corporate Expense Anomaly Auditor")
-st.caption(
-    "AI-powered expense monitoring, anomaly detection and budget analytics"
-)
+st.caption("AI-powered expense monitoring, anomaly detection and budget analytics")
 
-REQUIRED_COLUMNS = [
-    "expense_id",
-    "employee_id",
-    "department",
-    "category",
-    "amount",
-    "expense_date",
-    "payment_method",
-    "vendor",
-]
+@st.cache_data(show_spinner=False)
+def _run(expenses_bytes, expenses_name, budgets_bytes, budgets_name):
+    import io
+    exp_df = pd.read_csv(io.BytesIO(expenses_bytes)) if expenses_name.endswith(".csv") else pd.read_excel(io.BytesIO(expenses_bytes))
+    b_df = None
+    if budgets_bytes is not None:
+        b_df = pd.read_csv(io.BytesIO(budgets_bytes)) if budgets_name.endswith(".csv") else pd.read_excel(io.BytesIO(budgets_bytes))
+    return run_audit(exp_df, b_df, verbose=False)
 
+def _money(v): return f"₹{v:,.0f}"
 
-@st.cache_data
-def read_csv_file(file):
-    return pd.read_csv(file)
-
-
-def load_default_expenses():
-    path = PROJECT_ROOT / "data" / "raw" / "expenses.csv"
-    if not path.exists():
-        raise FileNotFoundError("Default expenses.csv was not found.")
-    return pd.read_csv(path)
-
-
-def load_default_budgets():
-    path = PROJECT_ROOT / "data" / "raw" / "budgets.csv"
-    if not path.exists():
-        return None
-    return pd.read_csv(path)
-
-
-def analyse_expenses(raw):
-    missing = set(REQUIRED_COLUMNS) - set(raw.columns)
-    if missing:
-        raise ValueError(
-            f"Missing required expense columns: {sorted(missing)}"
-        )
-
-    cleaned, invalid = clean_expenses(raw)
-
-    if len(cleaned) < 10:
-        raise ValueError(
-            "At least 10 valid transactions are required for anomaly detection."
-        )
-
-    transformed, features, scaler = transform_expenses(cleaned)
-
-    ml_results = detect_anomalies(features)
-    iqr_results = detect_category_iqr(cleaned)
-
-    report = pd.concat(
-        [
-            cleaned.reset_index(drop=True),
-            ml_results.reset_index(drop=True),
-            iqr_results.reset_index(drop=True),
-        ],
-        axis=1,
-    )
-
-    report = build_explanations(report)
-
-    return report, cleaned, invalid
-
-
-def money(value):
-    return f"₹{value:,.2f}"
-
-
-# Sidebar
+# --- Sidebar ---------------------------------------------------------------
 st.sidebar.header("Data source")
+exp_file = st.sidebar.file_uploader("Expense file (CSV or Excel)", type=["csv","xlsx","xls"])
+bud_file = st.sidebar.file_uploader("Budget file (optional, CSV or Excel)", type=["csv","xlsx","xls"])
+run_btn = st.sidebar.button("Run expense audit", type="primary", use_container_width=True)
 
-uploaded_file = st.sidebar.file_uploader(
-    "Upload expense CSV",
-    type=["csv"],
-    help="CSV must contain the eight required expense columns.",
-)
+if "result" not in st.session_state:
+    st.session_state.result = None
 
-if uploaded_file is not None:
-    source_name = uploaded_file.name
-else:
-    source_name = "Built-in sample dataset"
-
-st.sidebar.caption(f"Source: {source_name}")
-
-run_analysis = st.sidebar.button(
-    "Run expense audit",
-    type="primary",
-    use_container_width=True,
-)
-
-if "audit_report" not in st.session_state:
-    st.session_state.audit_report = None
-    st.session_state.cleaned_data = None
-    st.session_state.invalid_data = None
-    st.session_state.source_name = None
-
-if run_analysis or st.session_state.audit_report is None:
+if run_btn or (st.session_state.result is None and exp_file is not None):
     try:
-        with st.spinner("Loading data and running anomaly detection..."):
-            if uploaded_file is not None:
-                raw_expenses = read_csv_file(uploaded_file)
-            else:
-                raw_expenses = load_default_expenses()
-
-            report, cleaned, invalid = analyse_expenses(raw_expenses)
-
-            st.session_state.audit_report = report
-            st.session_state.cleaned_data = cleaned
-            st.session_state.invalid_data = invalid
-            st.session_state.source_name = source_name
-
-    except Exception as error:
-        st.error(f"Could not complete the audit: {error}")
+        with st.spinner("Running audit..."):
+            exp_bytes = exp_file.getvalue() if exp_file else (PROJECT_ROOT/"data/raw/expenses.csv").read_bytes()
+            exp_name = exp_file.name if exp_file else "expenses.csv"
+            bud_bytes = bud_file.getvalue() if bud_file else None
+            bud_name = bud_file.name if bud_file else ""
+            st.session_state.result = _run(exp_bytes, exp_name, bud_bytes, bud_name)
+    except Exception as e:
+        st.error(f"Audit failed: {e}")
         st.stop()
 
-report = st.session_state.audit_report
-cleaned = st.session_state.cleaned_data
-invalid = st.session_state.invalid_data
-
-if report is None or report.empty:
-    st.warning("No expense records are available.")
+result = st.session_state.result
+if result is None:
+    st.info("Upload an expense file in the sidebar, or click 'Run expense audit' to use the built-in sample.")
     st.stop()
 
-# Prepare analytics data
-report["expense_date"] = pd.to_datetime(
-    report["expense_date"], errors="coerce"
-)
+report = result.report.copy()
+report["expense_date"] = pd.to_datetime(report["expense_date"], errors="coerce")
+report["month_label"] = report["expense_date"].dt.strftime("%Y-%m")
 report["year"] = report["expense_date"].dt.year
 report["month"] = report["expense_date"].dt.month
-report["month_label"] = report["expense_date"].dt.strftime("%Y-%m")
 
-flagged = report[report["models_flagged"] > 0].copy()
-high_priority = report[report["review_priority"] == "High"]
-medium_priority = report[report["review_priority"] == "Medium"]
-low_priority = report[report["review_priority"] == "Low"]
+s = result.summary
 
-st.caption(f"Dataset: {st.session_state.source_name}")
-
-# KPI section
-st.subheader("Audit overview")
-
-c1, c2, c3, c4, c5 = st.columns(5)
-
-c1.metric("Transactions", f"{len(report):,}")
-c2.metric("Total spending", money(report["amount"].sum()))
-c3.metric("Flagged transactions", f"{len(flagged):,}")
-c4.metric("High priority", f"{len(high_priority):,}")
-c5.metric("Invalid records", f"{len(invalid):,}")
+# --- KPIs ------------------------------------------------------------------
+st.subheader("Overview")
+c = st.columns(6)
+c[0].metric("Transactions", f"{s['total_transactions']:,}")
+c[1].metric("Total expense", _money(s['total_expenses']))
+c[2].metric("Flagged", f"{s['flagged_transactions']:,}")
+c[3].metric("High/Critical risk", f"{s.get('high_risk',0):,}")
+c[4].metric("Duplicates", f"{s.get('fuzzy_duplicate_transactions',0):,}")
+c[5].metric("Invalid records", f"{s['invalid_records']:,}")
 
 st.divider()
 
-# Detection summary
-st.subheader("Anomaly detection results")
+# --- Detection summary -----------------------------------------------------
+st.subheader("Detection summary")
+d = st.columns(4)
+d[0].metric("K-Means", s["kmeans_flagged"])
+d[1].metric("Isolation Forest", s["iforest_flagged"])
+d[2].metric("LOF", s["lof_flagged"])
+d[3].metric("Category IQR", s["iqr_flagged"])
 
-d1, d2, d3, d4 = st.columns(4)
-
-d1.metric("K-Means", int(report["kmeans_anomaly"].sum()))
-d2.metric("Isolation Forest", int(report["if_anomaly"].sum()))
-d3.metric("LOF", int(report["lof_anomaly"].sum()))
-d4.metric("Category-wise IQR", int(report["iqr_anomaly"].sum()))
-
-priority_counts = (
-    report["review_priority"]
-    .value_counts()
-    .reindex(
-        ["High", "Medium", "Low", "Not Flagged"],
-        fill_value=0,
-    )
-    .rename_axis("Priority")
-    .reset_index(name="Transactions")
-)
-
-priority_chart = px.bar(
-    priority_counts,
-    x="Priority",
-    y="Transactions",
-    color="Priority",
-    title="Investigation priority distribution",
-    text="Transactions",
-)
-st.plotly_chart(priority_chart, use_container_width=True)
-
-st.caption(
-    "Flags indicate unusual patterns that need human investigation. "
-    "They are not proof of fraud."
-)
+if "risk_level" in report.columns:
+    rc = report["risk_level"].value_counts().reindex(["Critical","High","Medium","Low"], fill_value=0).reset_index()
+    rc.columns = ["Risk level","Transactions"]
+    st.plotly_chart(px.bar(rc, x="Risk level", y="Transactions", color="Risk level", text="Transactions",
+                           title="Risk level distribution"), use_container_width=True)
+st.caption("Flags indicate unusual patterns requiring human investigation — not proof of fraud.")
 
 st.divider()
 
-# Filters
-st.subheader("Expense investigation")
-
+# --- Investigation table ---------------------------------------------------
+st.subheader("Transaction investigation")
 f1, f2, f3 = st.columns(3)
-
-departments = sorted(report["department"].dropna().unique())
-categories = sorted(report["category"].dropna().unique())
-
-selected_departments = f1.multiselect(
-    "Department",
-    departments,
-    default=departments,
-)
-
-selected_categories = f2.multiselect(
-    "Category",
-    categories,
-    default=categories,
-)
-
-selected_priorities = f3.multiselect(
-    "Review priority",
-    ["High", "Medium", "Low", "Not Flagged"],
-    default=["High", "Medium", "Low"],
-)
-
-filtered = report[
-    report["department"].isin(selected_departments)
-    & report["category"].isin(selected_categories)
-    & report["review_priority"].isin(selected_priorities)
-]
-
-display_columns = [
-    "expense_id",
-    "employee_id",
-    "department",
-    "category",
-    "amount",
-    "expense_date",
-    "vendor",
-    "detected_by",
-    "models_flagged",
-    "review_priority",
-    "anomaly_explanation",
-]
-
-st.dataframe(
-    filtered[display_columns].sort_values(
-        ["models_flagged", "amount"],
-        ascending=[False, False],
-    ),
-    use_container_width=True,
-    hide_index=True,
-)
-
-st.download_button(
-    "Download filtered audit report",
-    data=filtered.to_csv(index=False).encode("utf-8"),
-    file_name="expense_audit_report.csv",
-    mime="text/csv",
-)
+depts = sorted(report["department"].dropna().unique()) if "department" in report else []
+cats = sorted(report["category"].dropna().unique()) if "category" in report else []
+levels = sorted(report["risk_level"].dropna().unique()) if "risk_level" in report else []
+sel_d = f1.multiselect("Department", depts, default=depts)
+sel_c = f2.multiselect("Category", cats, default=cats)
+sel_l = f3.multiselect("Risk level", levels, default=levels)
+mask = pd.Series(True, index=report.index)
+if "department" in report: mask &= report["department"].isin(sel_d)
+if "category" in report: mask &= report["category"].isin(sel_c)
+if "risk_level" in report: mask &= report["risk_level"].isin(sel_l)
+filtered = report[mask]
+show_cols = [c for c in ["expense_id","employee_id","department","category","amount","expense_date",
+                         "vendor","risk_score","risk_level","models_flagged","detected_by",
+                         "rules_triggered","anomaly_explanation"] if c in filtered.columns]
+st.dataframe(filtered[show_cols].sort_values("risk_score", ascending=False) if "risk_score" in filtered.columns else filtered[show_cols],
+             use_container_width=True, hide_index=True)
+st.download_button("Download filtered CSV", filtered.to_csv(index=False).encode(),
+                   file_name="filtered_audit.csv", mime="text/csv")
 
 st.divider()
 
-# Department analytics
-st.subheader("Department spending analysis")
-
-department_summary = (
-    report.groupby("department")
-    .agg(
-        transactions=("expense_id", "count"),
-        total_spend=("amount", "sum"),
-        average_expense=("amount", "mean"),
-        flagged_transactions=("models_flagged", lambda x: (x > 0).sum()),
-    )
-    .reset_index()
-)
-
-left, right = st.columns(2)
-
-with left:
-    fig = px.bar(
-        department_summary,
-        x="department",
-        y="total_spend",
-        title="Total spending by department",
-        labels={"total_spend": "Total spend (₹)"},
-        text_auto=".2s",
-    )
-    st.plotly_chart(fig, use_container_width=True)
-
-with right:
-    fig = px.bar(
-        department_summary,
-        x="department",
-        y="flagged_transactions",
-        title="Flagged transactions by department",
-        color="department",
-    )
-    st.plotly_chart(fig, use_container_width=True)
-
-st.dataframe(
-    department_summary.style.format({
-        "total_spend": "₹{:,.2f}",
-        "average_expense": "₹{:,.2f}",
-    }),
-    use_container_width=True,
-    hide_index=True,
-)
-
-st.divider()
-
-# Monthly analytics
-st.subheader("Monthly spending trend")
-
-monthly_summary = (
-    report.dropna(subset=["expense_date"])
-    .groupby("month_label")["amount"]
-    .sum()
-    .reset_index()
-    .sort_values("month_label")
-)
-
-fig = px.line(
-    monthly_summary,
-    x="month_label",
-    y="amount",
-    markers=True,
-    title="Monthly expense trend",
-    labels={
-        "month_label": "Month",
-        "amount": "Total spending (₹)",
-    },
-)
-st.plotly_chart(fig, use_container_width=True)
-
-st.divider()
-
-# Budget analytics
-st.subheader("Budget versus actual spending")
-
-try:
-    budgets = load_default_budgets()
-
-    if budgets is not None:
-        budgets["year"] = pd.to_numeric(
-            budgets["year"], errors="coerce"
-        )
-        budgets["month"] = pd.to_numeric(
-            budgets["month"], errors="coerce"
-        )
-        budgets["budget"] = pd.to_numeric(
-            budgets["budget"], errors="coerce"
-        )
-
-        actuals = (
-            report.dropna(subset=["year", "month"])
-            .groupby(["department", "year", "month"])["amount"]
-            .sum()
-            .reset_index(name="actual_spend")
-        )
-
-        budget_report = budgets.merge(
-            actuals,
-            on=["department", "year", "month"],
-            how="left",
-        )
-
-        budget_report["actual_spend"] = (
-            budget_report["actual_spend"].fillna(0)
-        )
-        budget_report["variance"] = (
-            budget_report["actual_spend"] - budget_report["budget"]
-        )
-        budget_report["variance_percent"] = (
-            budget_report["variance"]
-            / budget_report["budget"].replace(0, pd.NA)
-            * 100
-        )
-        budget_report["budget_status"] = budget_report["variance"].map(
-            lambda value: "Over Budget" if value > 0 else "Within Budget"
-        )
-
-        over_budget = budget_report[
-            budget_report["budget_status"] == "Over Budget"
-        ]
-
-        b1, b2, b3 = st.columns(3)
-        b1.metric("Budget records", len(budget_report))
-        b2.metric("Over-budget records", len(over_budget))
-        b3.metric(
-            "Total budget",
-            money(budget_report["budget"].sum()),
-        )
-
-        fig = px.bar(
-            budget_report,
-            x="department",
-            y=["budget", "actual_spend"],
-            barmode="group",
-            title="Budget versus actual by department and month",
-            labels={"value": "Amount (₹)", "variable": "Type"},
-        )
-        st.plotly_chart(fig, use_container_width=True)
-
-        st.dataframe(
-            budget_report.style.format({
-                "budget": "₹{:,.2f}",
-                "actual_spend": "₹{:,.2f}",
-                "variance": "₹{:,.2f}",
-                "variance_percent": "{:.2f}%",
-            }),
-            use_container_width=True,
-            hide_index=True,
-        )
-
-        st.download_button(
-            "Download budget variance report",
-            data=budget_report.to_csv(index=False).encode("utf-8"),
-            file_name="budget_variance_report.csv",
-            mime="text/csv",
-        )
+# --- Duplicates ------------------------------------------------------------
+st.subheader("Duplicate transactions")
+if "fuzzy_duplicate" in report.columns:
+    dup = report[report["fuzzy_duplicate"]==True]  # noqa: E712
+    if len(dup)==0:
+        st.success("No fuzzy duplicates detected.")
     else:
-        st.info("No budget file found in data/raw/budgets.csv.")
-
-except Exception as error:
-    st.warning(f"Budget analysis could not be displayed: {error}")
+        st.dataframe(dup[[c for c in ["expense_id","employee_id","vendor","amount","expense_date","duplicate_group"] if c in dup.columns]],
+                     use_container_width=True, hide_index=True)
+        st.download_button("Download duplicates", dup.to_csv(index=False).encode(),
+                           file_name="duplicates.csv", mime="text/csv")
+else:
+    st.info("Duplicate detection not available.")
 
 st.divider()
 
-# Invalid records
-with st.expander("View invalid transactions"):
-    if invalid.empty:
-        st.success("No invalid transactions found.")
-    else:
-        st.dataframe(invalid, use_container_width=True, hide_index=True)
-        st.download_button(
-            "Download invalid transactions",
-            data=invalid.to_csv(index=False).encode("utf-8"),
-            file_name="invalid_expenses.csv",
-            mime="text/csv",
-        )
+# --- Department / Employee / Category --------------------------------------
+st.subheader("Department analysis")
+if "department" in report.columns:
+    dept_summary = report.groupby("department").agg(
+        transactions=("amount","count"), total_spend=("amount","sum"),
+        avg_expense=("amount","mean"),
+        flagged=("models_flagged", lambda x:(x>0).sum()) if "models_flagged" in report else ("amount","count"),
+    ).reset_index()
+    a,b = st.columns(2)
+    a.plotly_chart(px.bar(dept_summary, x="department", y="total_spend", title="Total spend by department", text_auto=".2s"), use_container_width=True)
+    b.plotly_chart(px.bar(dept_summary, x="department", y="flagged", color="department", title="Flagged by department"), use_container_width=True)
 
-st.caption(
-    "Corporate Expense Anomaly Auditor | "
-    "K-Means + Isolation Forest + LOF + Category-wise IQR"
-)
+st.subheader("Employee analysis")
+if "employee_id" in report.columns:
+    emp = report.groupby("employee_id").agg(
+        transactions=("amount","count"), total_spend=("amount","sum"),
+        avg_expense=("amount","mean"),
+        max_risk=("risk_score","max") if "risk_score" in report else ("amount","max"),
+    ).reset_index().nlargest(20,"total_spend")
+    st.dataframe(emp, use_container_width=True, hide_index=True)
+
+st.subheader("Category analysis")
+if "category" in report.columns:
+    cat = report.groupby("category").agg(
+        transactions=("amount","count"), total_spend=("amount","sum"),
+        avg_expense=("amount","mean"),
+        flagged=("models_flagged", lambda x:(x>0).sum()) if "models_flagged" in report else ("amount","count"),
+    ).reset_index().sort_values("total_spend", ascending=False)
+    st.plotly_chart(px.bar(cat, x="category", y="total_spend", color="flagged", title="Spend and flagged count by category"), use_container_width=True)
+    st.dataframe(cat, use_container_width=True, hide_index=True)
+
+st.divider()
+
+# --- Monthly trend ---------------------------------------------------------
+st.subheader("Monthly trend")
+m = report.dropna(subset=["month_label"]).groupby("month_label")["amount"].sum().reset_index()
+st.plotly_chart(px.line(m, x="month_label", y="amount", markers=True, title="Total spend by month"), use_container_width=True)
+
+st.divider()
+
+# --- Budget vs actual ------------------------------------------------------
+st.subheader("Budget vs actual")
+if result.budgets is not None and len(result.budgets)>0:
+    b = result.budgets.copy()
+    for col in ("year","month","budget"):
+        if col in b: b[col] = pd.to_numeric(b[col], errors="coerce")
+    actual = report.dropna(subset=["year","month"]).groupby(["department","year","month"])["amount"].sum().reset_index(name="actual")
+    bm = b.merge(actual, on=["department","year","month"], how="left").fillna({"actual":0})
+    bm["variance"] = bm["actual"] - bm["budget"]
+    bm["status"] = bm["variance"].map(lambda v: "Over Budget" if v>0 else "Within Budget")
+    st.plotly_chart(px.bar(bm, x="department", y=["budget","actual"], barmode="group", title="Budget vs actual by department"), use_container_width=True)
+    st.dataframe(bm, use_container_width=True, hide_index=True)
+    st.download_button("Download budget variance CSV", bm.to_csv(index=False).encode(),
+                       file_name="budget_variance.csv", mime="text/csv")
+else:
+    st.info("Upload a budget file in the sidebar to see budget analysis.")
+
+st.divider()
+
+# --- Model performance + invalid -------------------------------------------
+with st.expander("Model performance"):
+    perf = pd.DataFrame({
+        "Model": ["K-Means","Isolation Forest","LOF","Category IQR"],
+        "Flagged": [s["kmeans_flagged"], s["iforest_flagged"], s["lof_flagged"], s["iqr_flagged"]],
+    })
+    perf["% of transactions"] = (perf["Flagged"]/s["total_transactions"]*100).round(2)
+    st.dataframe(perf, use_container_width=True, hide_index=True)
+    st.caption("No ground-truth labels are present. These are flag rates, not accuracy/precision.")
+
+with st.expander("Invalid records"):
+    if result.invalid is None or len(result.invalid)==0:
+        st.success("No invalid records.")
+    else:
+        st.dataframe(result.invalid, use_container_width=True, hide_index=True)
+        st.download_button("Download invalid records", result.invalid.to_csv(index=False).encode(),
+                           file_name="invalid.csv", mime="text/csv")
+
+# --- Full downloads --------------------------------------------------------
+st.subheader("Download full reports")
+e1, e2 = st.columns(2)
+e1.download_button("Full report (CSV)", report.to_csv(index=False).encode(), file_name="audit_report.csv", mime="text/csv")
+import io
+xls_buf = io.BytesIO()
+with pd.ExcelWriter(xls_buf, engine="openpyxl") as w:
+    pd.DataFrame([s]).to_excel(w, sheet_name="Summary", index=False)
+    report.to_excel(w, sheet_name="All", index=False)
+    if "risk_level" in report:
+        report[report["risk_level"].isin(["Critical","High"])].to_excel(w, sheet_name="High Risk", index=False)
+e2.download_button("Full report (Excel)", xls_buf.getvalue(),
+                   file_name="audit_report.xlsx",
+                   mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+
+st.caption("Corporate Expense Anomaly Auditor | K-Means + Isolation Forest + LOF + IQR + rules + risk score")

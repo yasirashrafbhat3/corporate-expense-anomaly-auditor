@@ -1,0 +1,11 @@
+expense_id,employee_id,department,category,amount,expense_date,payment_method,vendor,possible_duplicate
+EXP0412,EMP110,HR,Accommodation,3291.33,2025-03-02,Debit Card,Tech Solutions,True
+EXP0522,EMP108,Marketing,Accommodation,5335.38,2025-11-25,Cash,Food Express,True
+EXP0661,EMP128,Sales,Accommodation,2493.44,2025-07-21,Credit Card,Global Hotels,True
+EXP0738,EMP105,HR,Office Supplies,1539.5,2025-04-06,Cash,Cloud Services,True
+EXP0741,EMP115,Sales,Travel,4658.58,2025-04-16,Bank Transfer,City Transport,True
+EXP_DUP001,EMP108,Marketing,Accommodation,5335.38,2025-11-25,Cash,Food Express,True
+EXP_DUP002,EMP105,HR,Office Supplies,1539.5,2025-04-06,Cash,Cloud Services,True
+EXP_DUP003,EMP115,Sales,Travel,4658.58,2025-04-16,Bank Transfer,City Transport,True
+EXP_DUP004,EMP128,Sales,Accommodation,2493.44,2025-07-21,Credit Card,Global Hotels,True
+EXP_DUP005,EMP110,HR,Accommodation,3291.33,2025-03-02,Debit Card,Tech Solutions,True

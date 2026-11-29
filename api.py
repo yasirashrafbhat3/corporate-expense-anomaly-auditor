@@ -1,0 +1,103 @@
+"""FastAPI bridge: exposes src.engine.run_audit() as JSON for web/ dashboard."""
+from __future__ import annotations
+import io, sys
+from pathlib import Path
+import pandas as pd
+from fastapi import FastAPI, File, UploadFile, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+
+PROJECT_ROOT = Path(__file__).resolve().parent
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+from src.engine import run_audit  # noqa: E402
+
+DEFAULT_EXPENSES = PROJECT_ROOT / "data" / "raw" / "expenses.csv"
+DEFAULT_BUDGETS = PROJECT_ROOT / "data" / "raw" / "budgets.csv"
+
+app = FastAPI(title="Corporate Expense Anomaly Auditor API")
+app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
+
+def _payload(result) -> dict:
+    report = result.report.copy()
+    report["expense_date"] = pd.to_datetime(report["expense_date"], errors="coerce")
+    report = report.where(pd.notna(report), None)
+    s = result.summary
+    detectors = [
+        {"name": "K-Means",          "flagged": s.get("kmeans_flagged", 0),  "pct": round(s.get("kmeans_flagged",0)/max(s["total_transactions"],1)*100,2)},
+        {"name": "Isolation Forest", "flagged": s.get("iforest_flagged", 0), "pct": round(s.get("iforest_flagged",0)/max(s["total_transactions"],1)*100,2)},
+        {"name": "LOF",              "flagged": s.get("lof_flagged", 0),     "pct": round(s.get("lof_flagged",0)/max(s["total_transactions"],1)*100,2)},
+        {"name": "Category IQR",     "flagged": s.get("iqr_flagged", 0),     "pct": round(s.get("iqr_flagged",0)/max(s["total_transactions"],1)*100,2)},
+    ]
+    risk = {"Low": 0, "Medium": 0, "High": 0, "Critical": 0}
+    if "risk_level" in report.columns:
+        for k, v in report["risk_level"].value_counts().items():
+            if k in risk: risk[k] = int(v)
+    m = report.dropna(subset=["expense_date"]).copy()
+    m["month"] = m["expense_date"].dt.strftime("%Y-%m")
+    monthly = m.groupby("month")["amount"].sum().reset_index().rename(columns={"amount":"expenses"}).sort_values("month").to_dict(orient="records")
+    for r in monthly: r["expenses"] = float(r["expenses"])
+    def _agg(by, name):
+        if by not in report.columns: return []
+        df = report.groupby(by).agg(transactions=("amount","count"), total_spend=("amount","sum"), avg_expense=("amount","mean"),
+            flagged=("models_flagged", lambda x:int((x>0).sum())) if "models_flagged" in report else ("amount","count")).reset_index()
+        return df.rename(columns={by: name}).round(2).to_dict(orient="records")
+    emp = report.groupby("employee_id").agg(transactions=("amount","count"), total_spend=("amount","sum"),
+        avg_expense=("amount","mean"), max_risk=("risk_score","max") if "risk_score" in report else ("amount","max")).reset_index().nlargest(50,"total_spend")
+    budget = []
+    if result.budgets is not None and len(result.budgets) > 0:
+        b = result.budgets.copy()
+        b.columns = [str(c).strip() for c in b.columns]
+        for c in ("year","month","budget"):
+            if c in b.columns: b[c] = pd.to_numeric(b[c], errors="coerce")
+        m2 = m.copy()
+        if "department" in m2.columns and not m2.empty:
+            m2["year"] = m2["expense_date"].dt.year
+            m2["month"] = m2["expense_date"].dt.month
+            actual = m2.dropna(subset=["year","month"]).groupby(["department","year","month"])["amount"].sum().reset_index(name="actual")
+            if {"department","year","month","budget"}.issubset(b.columns) and not actual.empty:
+                bm = b.merge(actual, on=["department","year","month"], how="left")
+                bm["actual"] = bm["actual"].fillna(0)
+                bm["variance"] = bm["actual"] - bm["budget"]
+                bm["status"] = bm["variance"].map(lambda v:"Over Budget" if v>0 else "Within Budget")
+                budget = bm.round(2).to_dict(orient="records")
+        if not budget and {"department","budget"}.issubset(b.columns):
+            budget = b.round(2).to_dict(orient="records")
+    dups = []
+    if "fuzzy_duplicate" in report.columns and "duplicate_group" in report.columns:
+        for gid, g in report[report["fuzzy_duplicate"]==True].groupby("duplicate_group"):  # noqa: E712
+            mem = g[["expense_id","employee_id","vendor","amount","expense_date"]].copy()
+            mem["expense_date"] = mem["expense_date"].dt.strftime("%Y-%m-%d")
+            dups.append({"group_id":str(gid),"size":int(len(g)),"total_amount":float(g["amount"].sum()),"members":mem.round(2).to_dict(orient="records")})
+    txcols = ["expense_id","employee_id","department","category","amount","expense_date","payment_method","vendor",
+              "risk_score","risk_level","models_flagged","detected_by","rules_triggered","rule_reasons","anomaly_explanation"]
+    txcols = [c for c in txcols if c in report.columns]
+    tx = report[txcols].copy()
+    if "expense_date" in tx.columns: tx["expense_date"] = tx["expense_date"].dt.strftime("%Y-%m-%d")
+    tx = tx.rename(columns={"anomaly_explanation":"explanation","rule_reasons":"rules_reasons"})
+    return {"demo": False,
+        "summary": {"total_expenses": s.get("total_expenses",0), "total_transactions": s.get("total_transactions",0),
+                    "suspicious_transactions": s.get("flagged_transactions",0), "duplicate_transactions": s.get("fuzzy_duplicate_transactions",0),
+                    "high_risk_expenses": s.get("high_risk",0), "potential_exposure": s.get("flagged_amount",0), "deltas": {}},
+        "detectors": detectors, "risk_distribution": risk, "monthly": monthly,
+        "departments": _agg("department","department"), "employees": emp.round(2).to_dict(orient="records"),
+        "categories": _agg("category","category"), "budget": budget, "duplicates": dups,
+        "transactions": tx.to_dict(orient="records")}
+
+@app.get("/api/health")
+def health(): return {"ok": True}
+
+@app.get("/api/audit")
+def audit():
+    try:
+        return _payload(run_audit(DEFAULT_EXPENSES, DEFAULT_BUDGETS if DEFAULT_BUDGETS.exists() else None, verbose=False))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.post("/api/upload")
+async def upload(file: UploadFile = File(...)):
+    raw = await file.read(); name = (file.filename or "").lower()
+    try:
+        df = pd.read_csv(io.BytesIO(raw)) if name.endswith(".csv") else pd.read_excel(io.BytesIO(raw))
+        return _payload(run_audit(df, None, verbose=False))
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=str(e))

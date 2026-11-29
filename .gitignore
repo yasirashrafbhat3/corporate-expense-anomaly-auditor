@@ -24,3 +24,15 @@ app.py.before_repair
 meow
 .agents/
 .claude/
+# Audit artifacts / secrets
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.pyc
+data/audit_history.db
+node_modules/
+*.joblib
+*.pkl
+data/processed/audit_report.xlsx
+data/raw/expenses_test.xlsx

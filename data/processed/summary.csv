@@ -1,0 +1,2 @@
+total_transactions,total_expenses,flagged_transactions,flagged_amount,invalid_records,possible_duplicates,high_priority,medium_priority,low_priority,kmeans_flagged,iforest_flagged,lof_flagged,iqr_flagged
+1005,3851314.908392298,35,568707.3083922982,0,10,11,5,19,12,21,21,12

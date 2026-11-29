@@ -1,6 +1,11 @@
 pandas
 numpy
 scikit-learn
-matplotlib
 plotly
 streamlit
+openpyxl
+python-dotenv
+pytest
+fastapi
+uvicorn
+python-multipart
