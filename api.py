@@ -98,6 +98,8 @@ async def upload(file: UploadFile = File(...)):
     raw = await file.read(); name = (file.filename or "").lower()
     try:
         df = pd.read_csv(io.BytesIO(raw)) if name.endswith(".csv") else pd.read_excel(io.BytesIO(raw))
+        # Normalise common alternate column names
+        df = df.rename(columns={"timestamp": "expense_date", "amount_usd": "amount"})
         return _payload(run_audit(df, None, verbose=False))
     except Exception as e:
         raise HTTPException(status_code=400, detail=str(e))
