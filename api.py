@@ -134,8 +134,8 @@ def _payload(result) -> dict:
         "budget": budget,
         "duplicates": dups,
         "transactions": tx.to_dict(orient="records"),
-        "quarantined_count": int(len(result.invalid)) if getattr(res, "invalid", None) is not None else 0,
-        "quarantined_rows": result.invalid.head(25).fillna("").to_dict(orient="records") if getattr(res, "invalid", None) is not None and not result.invalid.empty else [],
+        "quarantined_count": int(len(result.invalid)) if getattr(result, "invalid", None) is not None else 0,
+        "quarantined_rows": result.invalid.head(25).fillna("").to_dict(orient="records") if getattr(result, "invalid", None) is not None and not result.invalid.empty else [],
     }
 
 
