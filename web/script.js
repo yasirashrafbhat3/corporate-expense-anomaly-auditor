@@ -147,6 +147,8 @@ function renderRisk() {
   const total = tiers.reduce((a,t)=>a+t.count,0)||1;
   const leg = document.getElementById('riskLegend');
   if (leg) leg.innerHTML = tiers.map(t => `<div class="risk-legend-row"><span class="risk-legend-left"><span class="risk-dot" style="background:${t.color}"></span><span>${t.key}</span></span><span class="risk-legend-count">${fmtInt(t.count)} (${(t.count/total*100).toFixed(1)}%)</span></div>`).join('');
+  const strip = document.getElementById('highRiskTierSummary');
+  if (strip) strip.innerHTML = tiers.map(t => `<span class="tier-chip tier-chip-${t.key.toLowerCase()}"><span class="risk-dot" style="background:${t.color}"></span>${t.key}: <strong>${fmtInt(t.count)}</strong> (${(t.count/total*100).toFixed(1)}%)</span>`).join('');
   if (typeof Chart === 'undefined') return;
   destroyChart('riskDoughnutChart'); const cv = document.getElementById('riskDoughnutChart'); if (!cv) return;
   state.charts.riskDoughnutChart = new Chart(cv.getContext('2d'), {
@@ -366,4 +368,15 @@ document.addEventListener('DOMContentLoaded', async () => {
       status.textContent = `Loaded ${data.summary?.total_transactions || 0} transactions from ${f.name}.`;
     } catch (err) { status.textContent = `Upload error: ${err.message}`; }
   });
+});
+
+
+document.addEventListener('DOMContentLoaded', () => {
+  const upBtn = document.getElementById('topbarUploadBtn');
+  const fileInp = document.getElementById('expenseFileInput');
+  if (upBtn && fileInp) {
+    upBtn.addEventListener('click', () => {
+      fileInp.click();
+    });
+  }
 });
