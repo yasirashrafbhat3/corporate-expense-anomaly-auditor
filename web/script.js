@@ -274,9 +274,11 @@ function renderAudit() {
   emp.hidden = true;
   tb.innerHTML = pageRows.map(t => `<tr class="clickable-row" data-tx="${esc(t.expense_id)}"><td class="mono-id">${esc(t.expense_id)}</td><td>${esc(t.employee_id)}</td><td>${esc(t.department)}</td><td>${esc(t.category)}</td><td class="num">${fmtINR(t.amount)}</td><td class="num">${(Number(t.risk_score)||0).toFixed(1)}</td><td><span class="risk-pill ${riskClass(t.risk_level)}">${esc(t.risk_level)}</span></td><td>${esc(t.detected_by)}</td><td class="truncate-cell" title="${esc(t.explanation)}">${esc(t.explanation)}</td><td class="num">${fmtInt(t.rules_triggered)}</td><td><button class="btn btn-secondary btn-sm view-tx" data-id="${esc(t.expense_id)}">View</button></td></tr>`).join('');
 }
+let activeModalTxId = null;
 function openModal(id) {
   if (!state.data) return;
   const t = (state.data.transactions||[]).find(x => x.expense_id === id); if (!t) return;
+  activeModalTxId = id;
   const title = document.getElementById('modalTitle'), body = document.getElementById('modalBody'), mb = document.getElementById('txModal');
   title.innerHTML = `${esc(t.expense_id)} <span class="risk-pill ${riskClass(t.risk_level)}">${esc(t.risk_level)}</span>`;
   body.innerHTML = `<div class="modal-grid">${[['Employee',t.employee_id],['Department',t.department],['Category',t.category],['Amount',fmtINR(t.amount)],['Date',fmtDate(t.expense_date)],['Payment',t.payment_method],['Vendor',t.vendor],['Risk Score',(Number(t.risk_score)||0).toFixed(1)+' / 100'],['Models Flagged',`${t.models_flagged} (${t.detected_by})`],['Rule Hits',t.rules_triggered]].map(([l,v]) => `<div class="modal-field"><span class="modal-field-label">${esc(l)}</span><span class="modal-field-value">${esc(v)}</span></div>`).join('')}</div><div class="modal-callout"><h4>Risk Score Breakdown</h4><p>${esc(t.risk_explanation || "—")}</p></div><div class="modal-callout"><h4>Detection Explanation</h4><p>${esc(t.explanation)}</p></div><div class="modal-callout"><h4>Rule Reasons</h4><p>${esc(t.rules_reasons)}</p></div>`;
@@ -285,9 +287,17 @@ function openModal(id) {
 }
 function closeModal() { document.getElementById('txModal').hidden = true; }
 
+function renderQuarantineBanner() {
+  const qb = document.getElementById('quarantineBanner');
+  if (!qb || !state.data) return;
+  const qCount = Number(state.data.quarantined_count) || 0;
+  if (qCount <= 0) { qb.hidden = true; return; }
+  qb.hidden = false;
+  qb.innerHTML = `<strong>Row Quarantine Notice:</strong> ${fmtInt(qCount)} malformed row(s) were safely isolated so your audit did not crash. All valid records were analyzed cleanly.`;
+}
 function renderAll() {
   if (!state.data) return;
-  renderDemoBanner(); renderKPIs(); renderMonthly(); renderDetectors(); renderRisk();
+  renderDemoBanner(); renderQuarantineBanner(); renderKPIs(); renderMonthly(); renderDetectors(); renderRisk();
   renderHighRisk(); renderDuplicates(); renderDepartments(); renderEmployees();
   renderCategories(); renderBudget(); renderAudit();
 }
@@ -341,6 +351,10 @@ async function runAuditUpload(file, budgetFile, statusEl) {
     const fd = new FormData();
     fd.append('file', file);
     if (budgetFile) fd.append('budgets_file', budgetFile);
+    const limVal = document.getElementById('policyAmountLimit')?.value || '50000';
+    const wkVal = document.getElementById('policyFlagWeekends')?.checked ?? true;
+    fd.append('amount_limit', limVal);
+    fd.append('flag_weekends', wkVal ? 'true' : 'false');
     const r = await fetch(`${API.baseUrl}/api/upload`, { method: 'POST', body: fd });
     if (!r.ok) {
       let detail = `Server returned HTTP ${r.status}`;
@@ -634,5 +648,42 @@ document.addEventListener('DOMContentLoaded', () => {
       addUserMsg(p);
       setTimeout(() => addBotMsg(generateHumanReply(p)), 180);
     });
+  });
+});
+
+
+// --- SMB Reviewer Triage (Approve / Request Receipt / Reject) & Accounting-Ready Export
+document.addEventListener('DOMContentLoaded', () => {
+  function setTxDecision(decision) {
+    if (!state.data || !activeModalTxId) return;
+    const tx = (state.data.transactions || []).find(x => x.expense_id === activeModalTxId);
+    if (!tx) return;
+    tx.review_status = decision;
+    openModal(activeModalTxId);
+    const title = document.getElementById('modalTitle');
+    if (title) {
+      const badgeCls = decision === 'Approved' ? 'risk-low' : (decision === 'Rejected' ? 'risk-critical' : 'risk-medium');
+      title.innerHTML += ` <span class="risk-pill ${badgeCls}">${esc(decision)}</span>`;
+    }
+  }
+  document.getElementById('triageApproveBtn')?.addEventListener('click', () => setTxDecision('Approved'));
+  document.getElementById('triageHoldBtn')?.addEventListener('click', () => setTxDecision('Receipt Requested'));
+  document.getElementById('triageRejectBtn')?.addEventListener('click', () => setTxDecision('Rejected'));
+
+  document.getElementById('exportApprovedBtn')?.addEventListener('click', () => {
+    const txs = state.data?.transactions || [];
+    const approved = txs.filter(t => t.review_status === 'Approved' || (!t.review_status && t.risk_level === 'Low'));
+    const accountingRows = approved.map(t => ({
+      Voucher_Date: t.expense_date,
+      Reference_ID: t.expense_id,
+      Employee_Code: t.employee_id,
+      Cost_Center_Dept: t.department,
+      Expense_Ledger: t.category,
+      Vendor_Party: t.vendor,
+      Payment_Mode: t.payment_method,
+      Approved_Amount: t.amount,
+      Audit_Status: t.review_status || 'Auto-Cleared (Low Risk)'
+    }));
+    download('approved_reimbursements_accounting.csv', toCSV(accountingRows), 'text/csv');
   });
 });
