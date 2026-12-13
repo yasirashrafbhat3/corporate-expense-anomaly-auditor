@@ -379,7 +379,7 @@ async def chat_with_aria(payload: dict):
     return {
         "reply": (
             f"<strong>Audit Snapshot ({len(df):,} transactions):</strong><br>"
-            f"• <strong>Total Spend:</strong> ₹{df['amount'].sum():,.2f}<br>"
+            f"• <strong>Total Spend:</strong> ₹{df["amount"].sum():,.2f}<br>"
             f"• <strong>High / Critical Claims:</strong> {hc_cnt:,}<br>"
             f"• <strong>Potential Exposure:</strong> ₹{summary.get('potential_exposure', 0):,.2f}<br>"
             f"Ask me things like <em>"Show High risk in Sales"</em>, <em>"Check weekend spend"</em>, <em>"Department breakdown"</em>, or any ID like <code>EXP0001</code>."
