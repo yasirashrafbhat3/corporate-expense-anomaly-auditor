@@ -194,6 +194,9 @@ async def upload(file: UploadFile = File(...), budgets_file: UploadFile | None =
             "supplier": "vendor",
         }
         df = df.rename(columns={c: alias_map[c.lower()] for c in df.columns if c.lower() in alias_map and alias_map[c.lower()] not in df.columns})
+        if "expense_id" not in df.columns and len(df) > 0:
+            width = max(4, len(str(len(df))))
+            df.insert(0, "expense_id", [f"EXP{i:0{width}d}" for i in range(1, len(df) + 1)])
 
         budgets_df = None
         if budgets_file is not None and budgets_file.filename:
