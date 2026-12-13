@@ -36,3 +36,4 @@ node_modules/
 *.pkl
 data/processed/audit_report.xlsx
 data/raw/expenses_test.xlsx
+data/raw/expenses_test_5000.csv
