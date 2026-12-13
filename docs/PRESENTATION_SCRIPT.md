@@ -1,30 +1,30 @@
-# 5-Minute Presentation Script
+# Presentation Script
 
 ## Slide 1 — Introduction (30s)
-"This is a Corporate Expense Anomaly Auditor. It detects suspicious expenses, duplicates, and policy violations using machine learning plus rule-based checks. It has four ways to use it — a Terminal CLI, a Streamlit dashboard, a FastAPI backend, and an HTML frontend — all powered by the same Python engine."
+"This is the Corporate Expense Anomaly Auditor. It detects suspicious expenses, duplicate claims, and policy violations using unsupervised machine learning plus predefined rule-based checks. It provides four interfaces — a Terminal CLI, a Streamlit dashboard, a FastAPI backend, and a live Render-hosted HTML/JS web dashboard — all powered by one shared Python engine."
 
 ## Slide 2 — Problem (30s)
-"Corporate expense reports contain thousands of transactions. Manual review misses patterns: unusually large amounts, duplicate submissions, weekend charges, employee spending spikes. This project automates first-pass review."
+"Corporate expense reports often contain thousands of transactions. Manual review misses subtle patterns: unusually large amounts relative to a specific category, duplicate submissions, weekend charges, or employee submission spikes. This system automates first-pass audit prioritization."
 
-## Slide 3 — Data pipeline (60s)
-"Data comes in as CSV or Excel. First it's cleaned: amounts parsed, dates validated, department names canonicalised, exact duplicates flagged, invalid rows set aside with rejection reasons. Then 19 features are engineered — log-transformed amounts to handle skew, date features for temporal patterns, one-hot encodings for department, category, and payment method. All scaled with StandardScaler."
+## Slide 3 — Data Pipeline & EDA (60s)
+"Users can upload any CSV or Excel file. First, the cleaning module parses currency symbols and dates, canonicalises department and category names, flags exact duplicates, and separates invalid rows into a dedicated rejection report with explicit reasons rather than silently dropping data. Next, the EDA module generates 5 diagnostic plots and summary tables, and the transformation pipeline engineers 19 features — log-transformed amount, date parts, and one-hot encodings — scaled with StandardScaler."
 
-## Slide 4 — Anomaly detection (90s)
-"Four independent models run simultaneously:
-- K-Means finds transactions far from their cluster — globally unusual.
-- Isolation Forest finds points quick to isolate in random splits.
-- Local Outlier Factor finds locally unusual points.
-- Category IQR finds anything outside Q1 minus 1.5 times IQR — a statistical fence per category.
-On the sample data, K-Means flagged 12, Isolation Forest 21, LOF 21, and IQR 12. The union is 35 suspicious transactions."
+## Slide 4 — Anomaly Detection (90s)
+"Four complementary detectors run on every valid transaction:
+- K-Means finds transactions far from their cluster centroid — globally unusual spend.
+- Isolation Forest isolates rare multi-feature combinations using random tree splits.
+- Local Outlier Factor (LOF) detects local density deviations relative to 20 nearest neighbours.
+- Category-wise IQR sets statistical fences per category so Software or Travel isn't judged against Food.
+On our 1,005-transaction dataset, K-Means flagged 12, Isolation Forest 21, LOF 21, and Category IQR 12 — a combined union of 35 suspicious transactions."
 
-## Slide 5 — Rules and risk scoring (60s)
-"On top of ML, five rule-based checks encode policy: weekend transactions, over-policy amounts, employee frequency z-score, repeated vendor-and-amount, budget overruns. Every flagged transaction gets a weighted risk score: 40 percent model votes, 25 percent IQR severity, 20 percent rule hits, 15 percent amount percentile. Maps to Low, Medium, High, Critical."
+## Slide 5 — Rules and Weighted Risk Scoring (60s)
+"Alongside ML, five Python business rules check policy limits above 50,000, weekend expenses, employee frequency spikes above 3 sigma, repeated vendor-and-amount pairs, and monthly department budget overruns. Every transaction receives a normalized 0 to 100 risk score: 40 percent ML consensus and intensity, 25 percent business rules, 20 percent duplicates, and 15 percent category-wise IQR severity — mapped cleanly into Low, Medium, High, and Critical tiers."
 
-## Slide 6 — Reasoning (30s)
-"Every flag is explainable. Each row shows which models detected it, which rules fired, and a plain-English reason. We don't just flag — we justify."
+## Slide 6 — Explainability (30s)
+"Every score is transparent. Clicking any transaction shows the exact mathematical contribution of each component alongside which detectors and policy rules fired. We don't just flag transactions — we justify every single score."
 
-## Slide 7 — Live demo (60s)
-"Let me run the CLI live. `python3 main.py --input data/raw/expenses.csv`. In three seconds we get the summary — 1,005 transactions, 35 flagged, ₹5.6 lakh potential exposure, 11 High-priority cases. Reports are written to data/processed/ — six CSVs and a nine-sheet Excel workbook with EDA sheets."
+## Slide 7 — Live Demo (60s)
+"Let's run the pipeline live and inspect the dashboard. Across 1,005 transactions totaling 38.51 lakh, the engine identifies 35 detector-flagged anomalies, 10 exact duplicates, and 5 High-risk transactions led by EXP1000 at 57.98 out of 100. All results export to CSVs, an 8-sheet Excel workbook, and SQLite history — and we can also upload a brand-new Excel file right now to see it adapt dynamically."
 
-## Slide 8 — Deliverables (30s)
-"The project has 14+ passing tests, a 9-sheet Excel workbook, a Streamlit dashboard, a FastAPI backend, an HTML frontend, an EDA module with 5 visualizations, feature-selection analysis using ANOVA and PCA, and full documentation. GitHub: yasirashrafbhat3/corporate-expense-anomaly-auditor."
+## Slide 8 — Deliverables & Verification (30s)
+"The repository includes 40 passing automated pytest tests covering exact risk boundaries and edge cases, an 8-to-9 sheet Excel audit report, 5 EDA plots, ANOVA and PCA feature-selection diagnostics, and live Render deployment. Repository: yasirashrafbhat3/corporate-expense-anomaly-auditor."

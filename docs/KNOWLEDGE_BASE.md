@@ -1,88 +1,49 @@
 # Knowledge Base and Reasoning (Rubric 2.2)
 
-This document makes the *knowledge* embedded in the code explicit. It answers
-the rubric requirement: "appropriate representation of knowledge, logical
-reasoning, and ability to derive conclusions or decisions."
+This document makes the *knowledge* embedded in the code explicit, addressing representation of knowledge, logical reasoning, and derivation of auditable decisions.
 
 ## 1. Knowledge Representation
 
 The auditor represents two kinds of knowledge:
 
-### 1.1 Domain facts (data)
+### 1.1 Domain facts (tabular frame)
+Each validated transaction is stored as a structured record in a pandas DataFrame (`AuditResult.report` in `src/engine.py` and serialized JSON in `api.py`). A tabular frame supports vectorized statistical and rule evaluation across arbitrary batch sizes.
 
-Each transaction is a fact of the form:
+### 1.2 Domain rules (predefined Python compliance policy)
+Compliance rules are explicitly encoded in `src/rules.py`:
 
-
-This is stored as a pandas DataFrame (`state.data.transactions` in the
-front-end, `AuditResult.report` in the engine). It is a **tabular frame**, not
-a first-order logic KB, because the reasoning (below) is procedural, not
-declarative — we reason over columns in bulk rather than one predicate at a
-time. The tabular choice is documented in `README.md` under Architecture.
-
-### 1.2 Domain rules (policy)
-
-Rules are the encoded compliance knowledge. They live in `src/rules.py`:
-
-| Rule ID | Rule (natural language) | Predicate | Justification |
+| Rule ID | Rule (natural language) | Predicate in `src/rules.py` | Justification |
 |---|---|---|---|
-| R1 | Weekend transactions require review | `dayofweek ∈ {5,6}` | Corporate policy discourages discretionary weekend spend; a weekend charge is a lead, not a finding. |
-| R2 | Amounts above policy limit require review | `amount > 50,000` | Standard manager-approval threshold. Configurable. |
-| R3 | Employees with unusually high transaction counts require review | `z(employee_count) > 3` | Detects potential splitting of a single purchase across many entries. |
-| R4 | Repeated vendor + amount for same employee requires review | `count(employee, vendor, amount) ≥ 3` | Detects possible double-billing or subscription duplication. |
-| R5 | Departmental monthly spend above budget requires review | `actual > budget` | Direct budget compliance. |
+| R1 | Weekend transactions require review | `dayofweek ∈ {5, 6}` | Discretionary weekend spend warrants audit review as an investigation lead. |
+| R2 | Amounts above policy limit require review | `amount > 50,000` | Standard approval threshold (configurable via `amount_limit`). |
+| R3 | Employees with unusually high transaction counts require review | `z(employee_count) > 3.0` | Detects potential split-billing across multiple smaller claims. |
+| R4 | Repeated vendor + amount combinations require review | `count(vendor, amount) ≥ 2` | Flags potential duplicate billing or recurring unapproved charges. |
+| R5 | Departmental monthly spend above budget requires review | `monthly_dept_actual > budget` | Enforces departmental budget compliance when budget data is provided. |
 
-Each rule returns a boolean Series plus a natural-language reason, so every
-decision is traceable back to the rule that fired.
+Each rule produces a boolean mask and appends a human-readable explanation string to `rule_reasons`.
 
-## 2. Inference — how conclusions are derived
+## 2. Inference — How Conclusions Are Derived
 
-The auditor chains three kinds of reasoning:
+### 2.1 Statistical & Unsupervised Inference (`src/anomaly_detection.py`)
+K-Means, Isolation Forest, Local Outlier Factor, and Category-wise IQR independently evaluate each transaction without requiring labelled fraud examples, identifying global outliers, structural anomalies, local density drops, and category-relative extremes.
 
-### 2.1 Statistical inference (unsupervised ML)
+### 2.2 Deductive Rule Inference (`src/rules.py` & `src/duplicates.py`)
+Rules R1–R5 and exact/7-day fuzzy duplicate checks evaluate deterministic conditions per row. Whenever antecedents hold, the corresponding violation or duplicate flag fires with an explicit reason.
 
-K-Means, Isolation Forest, Local Outlier Factor and category-wise IQR
-independently score each transaction. No labels are required. Each model
-produces a boolean `*_anomaly` flag.
+### 2.3 Normalized Weighted Aggregation (`src/risk.py`)
+All independent evidence streams combine into a normalized `0–100` risk score:
+$$\text{Risk Score} = 0.40\,M + 0.25\,B + 0.20\,D + 0.15\,S$$
+- **$M$ (40%):** ML consensus & normalized intensity across K-Means, Isolation Forest, and LOF (excludes IQR to prevent double-counting).
+- **$B$ (25%):** Business-rule violations (`25` points per triggered rule, capped at `100`).
+- **$D$ (20%):** Duplicate evidence (`100` for exact duplicates, `75` for 7-day fuzzy duplicates, `0` otherwise).
+- **$S$ (15%):** Category-wise IQR excess severity (`50–100` outside category fences, `0` inside).
 
-This is **abductive** reasoning: "if this transaction were typical, its
-features would fall within this cluster. It does not. Therefore it is
-atypical." It does not assert fraud — only atypicality.
+Thresholds map scores deterministically to **Low** (`0–24.99`), **Medium** (`25–49.99`), **High** (`50–74.99`), and **Critical** (`75–100`). If any evidence column is absent, remaining weights re-normalize proportionally and the explanation notes which evidence was re-weighted.
 
-### 2.2 Rule-based inference (deductive)
+## 3. Audit Trail & Transparency
+Every row carries `detected_by`, `rules_triggered`, `rule_reasons`, `anomaly_explanation`, `risk_score`, `risk_level`, and `risk_explanation` across CSV, Excel (`audit_report.xlsx`), SQLite (`data/audit_history.db`), Streamlit, and the FastAPI/HTML web dashboard.
 
-Rules R1–R5 are evaluated per row. If the antecedent holds, the rule fires
-and the conclusion (flag + reason) follows logically. This is **deductive**
-reasoning with an explicitly auditable rule base.
-
-### 2.3 Weighted inference (aggregation)
-
-The final risk score combines model votes, IQR severity, rule hits, and
-amount percentile into a single 0–100 number (`src/risk.py`):
-
-
-Then a threshold function maps to Low / Medium / High / Critical. This is
-**defeasible** reasoning: higher-weight evidence (multiple independent models)
-overrides lower-weight evidence. The thresholds and weights are configurable,
-which is why the module documents them in comments and defaults.
-
-## 3. How conclusions are surfaced
-
-Every flagged transaction carries:
-
-- `detected_by` — which models fired (audit trail)
-- `rules_triggered` — count of fired rules
-- `rule_reasons` — human-readable rule justifications
-- `anomaly_explanation` — model-level explanation
-- `risk_score` / `risk_level` — aggregated decision
-
-Nothing is asserted without a reason. The reporting layer (`src/reporting.py`)
-preserves all of the above in every CSV and in the Excel workbook, so a human
-reviewer can reconstruct the inference for any row.
-
-## 4. Limitations (be honest in the viva)
-
-- Rules are hand-written, not learned from labelled incidents. This is
-  appropriate for corporate policy — policy is written by humans.
-- Weights were chosen by judgement (40/25/20/15), not optimised on labels.
-  Documented in `src/risk.py`.
-- Nothing here constitutes proof of fraud. Flags are leads for human review.
+## 4. Scope Boundaries
+- Rules are predefined Python checks rather than NLP extraction from unstructured PDF policy documents.
+- Risk weights (`40/25/20/15`) are domain-calibrated rather than learned from labelled fraud outcomes.
+- Flags and risk scores represent **audit investigation leads**, not proof of fraud.

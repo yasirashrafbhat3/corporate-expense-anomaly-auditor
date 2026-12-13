@@ -1,61 +1,31 @@
 # Viva Guide — Likely Questions and Answers
 
-**Q1: Why four anomaly detection algorithms?**
-Each has different assumptions. K-Means needs clusters. Isolation Forest works on any distribution. LOF needs local density. IQR is purely statistical. Using four independent methods reduces false positives — if 3 of 4 flag the same transaction, confidence is high.
+**Q1: Why use three ML algorithms plus Category-wise IQR instead of one model?**
+Each captures a different anomaly geometry: **K-Means** detects global distance from spending clusters; **Isolation Forest** isolates rare multi-feature combinations via random tree splits; **LOF** detects local density deviations relative to 20 nearest neighbours; and **Category-wise IQR** sets statistical quartiles per category so expensive categories like Software are judged against their own baseline rather than Food.
 
-**Q2: What does the risk score mean?**
-Weighted aggregate of four signals: model votes (40%), IQR severity (25%), rule hits (20%), amount percentile (15%). Maps to Low/Medium/High/Critical. Higher = more independent evidence.
+**Q2: What does the risk score mean and how is it calculated?**
+It is a normalized `0–100` weighted score: `0.40 * ML + 0.25 * Business Rules + 0.20 * Duplicates + 0.15 * Category IQR`. Scores map deterministically to **Low** (`0–24.99`), **Medium** (`25–49.99`), **High** (`50–74.99`), and **Critical** (`75–100`). Because raw amount is not weighted directly, a single legitimate large purchase stays Low unless corroborated by multiple independent signals.
 
-**Q3: How do you prevent data leakage?**
-All detectors are unsupervised — no labels used during training, so nothing to leak. StandardScaler is fit on the batch being analysed, which is appropriate for unsupervised detection.
+**Q3: Why is `Critical` zero on the sample dataset while `High` has 5 transactions?**
+Because reaching `75+ (Critical)` requires multi-signal convergence across independent evidence dimensions (e.g., ML + IQR + policy rules + duplicate match). On our synthetic dataset, the planted outliers have extreme amounts + rules (`High`, max `57.98`), whereas the exact duplicates have normal amounts (`Medium`, `40.33`). This prevents single-dimension false positives from triggering Critical alerts.
 
-**Q4: What is your feature engineering?**
-19 features: log1p(amount) handles right-skew; month/day/weekday capture temporal patterns; one-hot encodes categorical columns. All scaled to zero mean and unit variance so no feature dominates distance calculations.
+**Q4: How do you prevent data leakage?**
+All detectors are unsupervised — no target labels exist during training. `StandardScaler` and category quartiles are fit dynamically on the uploaded batch being audited.
 
-**Q5: Why impute when you also drop invalid rows?**
-Two different problems. Invalid rows (unparseable amount, missing date) must be rejected because they can't be audited. Missing numeric values in otherwise-valid rows can be imputed with the median because dropping loses information unnecessarily. The impute function is opt-in.
+**Q5: What is your feature engineering and feature selection approach?**
+`src/transformation.py` engineers 19 features: `log1p(amount)` to compress right-skew, `expense_month`, `expense_day`, and `expense_weekday` for temporal patterns, plus one-hot encodings of `department`, `category`, and `payment_method`, scaled with `StandardScaler`. `src/feature_selection.py` runs Variance Threshold, ANOVA F-test, and PCA (90% cumulative variance) as diagnostic analysis while keeping the 19 interpretable features for anomaly detection.
 
-**Q6: What is your feature selection result?**
-Variance threshold drops near-constant features. ANOVA F-test ranks by category separation — top signals are log_amount and some department one-hots. PCA shows 6 components explain 90% of variance, confirming the feature set has redundancy but isn't over-redundant.
+**Q6: Why impute missing values when you also reject invalid rows?**
+Invalid rows (unparseable amounts, negative amounts, invalid dates) cannot be audited reliably, so they are quarantined into `invalid_records.csv` with an explicit `rejection_reason`. For optional numeric fields in otherwise valid rows, `impute_missing()` provides opt-in median imputation without losing valid transactions.
 
-**Q7: How is this integrated?**
-Single entry point `run_audit()` in `src/engine.py`. CLI, Streamlit, FastAPI, HTML all call it. Change detection logic there and all interfaces update.
+**Q7: How are all four interfaces integrated?**
+Every interface — CLI (`main.py`), Streamlit (`app.py`), FastAPI (`api.py`), and the HTML/JS dashboard (`web/`) — calls the exact same `run_audit()` function in `src/engine.py`. Updating detection or risk logic updates every interface simultaneously.
 
-**Q8: What would you do with more time?**
-Add a labelled dataset to measure precision/recall instead of flag counts. Deploy HTML frontend with FastAPI on Render. Add authentication for multi-tenant use.
+**Q8: Is the system deployed live?**
+Yes. Both the FastAPI backend (`expense-auditor-api.onrender.com`) and the HTML/JS web dashboard (`expense-auditor-dashboard.onrender.com`) are deployed live on Render and wired to GitHub (`main`).
 
-**Q9: Is this production-ready?**
-The core engine is, locally. Before production: authentication, database persistence (SQLite on Streamlit Cloud resets on redeploy), per-company policy config, labelled validation.
+**Q9: Difference between an anomaly and fraud?**
+An anomaly is a statistically or policy-wise unusual observation; fraud is intentional deception. Most anomalies are legitimate edge cases (such as an annual enterprise software renewal). This system prioritizes investigation leads for human auditors and never asserts fraud.
 
-**Q10: Difference between anomaly and fraud?**
-Anomaly is statistically unusual. Fraud is intentional deception. Most anomalies are legitimate (a large legitimate conference expense). This project flags anomalies for human review; it never asserts fraud.
-
-**Q11: How many lines of code?**
-About 5,000+ lines across `src/`, `tests/`, `web/`, and documentation.
-
-**Q12: What happens if I upload a file with missing columns?**
-`_validate_expense_columns()` raises a `ValueError` listing exactly which columns are missing. The API returns 400 with the message.
-
-**Q13: How does the frontend communicate with the backend?**
-HTML dashboard `script.js` calls `fetch('http://localhost:8000/api/audit')`. FastAPI `api.py` calls `run_audit()` and serialises the result to JSON. Same engine as CLI and Streamlit.
-
-**Q14: What is the difference between your CLI and Streamlit interfaces?**
-None — both call `run_audit()`. CLI is for automation/scripts; Streamlit is for interactive exploration.
-
-**Q15: Why 1,005 records?**
-Synthetic demo size — 1,005 rows is enough to prove the pipeline works across 7 departments, 8 categories, 12 months. Real corporate data is confidential. Code accepts any file size.
-
-**Q16: How do you handle files with no anomalies?**
-`run_audit` returns an empty flagged set; reports still generate; summary shows 0 flagged; risk scores still computed (all Low). No crash.
-
-**Q17: What is the SQLite database for?**
-Audit history. Every `run_audit()` call persists a row in `runs` with timestamp, source, row counts, summary. Enables reproducibility and audit trail.
-
-**Q18: How does the budget overrun rule work?**
-For each (department, year, month), sum actual expenses. Compare to budget. If actual > budget × (1 + threshold%), flag all transactions in that group.
-
-**Q19: Can I add a new detection rule?**
-Yes. Add a function in `src/rules.py` that returns `(bool_series, reason_series)`. Call it inside `apply_rules()`. No other file needs to change.
-
-**Q20: What's the biggest limitation?**
-No labelled ground truth. Precision and recall cannot be measured — only flag counts. This is documented honestly in the report.
+**Q10: How is the system tested?**
+`pytest -v` runs **40 automated tests** covering exact risk boundaries (`0, 24, 24.99, 25, 49, 49.99, 50, 74, 74.99, 75, 100`), missing-evidence re-weighting, controlled Low/Medium/Critical transactions, custom CSV and `.xlsx` Excel uploads, malformed inputs, SQLite persistence, and FastAPI endpoints.
