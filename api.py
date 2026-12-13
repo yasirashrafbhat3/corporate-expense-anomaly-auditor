@@ -134,6 +134,8 @@ def _payload(result) -> dict:
         "budget": budget,
         "duplicates": dups,
         "transactions": tx.to_dict(orient="records"),
+        "quarantined_count": int(len(res.invalid)) if getattr(res, "invalid", None) is not None else 0,
+        "quarantined_rows": res.invalid.head(25).fillna("").to_dict(orient="records") if getattr(res, "invalid", None) is not None and not res.invalid.empty else [],
     }
 
 
@@ -160,7 +162,7 @@ def audit():
 
 
 @app.post("/api/upload")
-async def upload(file: UploadFile = File(...), budgets_file: UploadFile | None = File(None)):
+async def upload(file: UploadFile = File(...), budgets_file: UploadFile | None = File(None), amount_limit: float = Form(50000.0), flag_weekends: bool = Form(True)):
     raw = await file.read()
     name = (file.filename or "").lower()
     try:
@@ -194,9 +196,24 @@ async def upload(file: UploadFile = File(...), budgets_file: UploadFile | None =
             "supplier": "vendor",
         }
         df = df.rename(columns={c: alias_map[c.lower()] for c in df.columns if c.lower() in alias_map and alias_map[c.lower()] not in df.columns})
+        if len(raw) > 15 * 1024 * 1024:
+            raise ValueError("File exceeds 15 MB limit. Please upload a smaller batch.")
+        if len(df) > 50000:
+            raise ValueError(f"File has {len(df):,} rows; maximum supported batch size is 50,000 rows.")
         if "expense_id" not in df.columns and len(df) > 0:
             width = max(4, len(str(len(df))))
             df.insert(0, "expense_id", [f"EXP{i:0{width}d}" for i in range(1, len(df) + 1)])
+        optional_defaults = {
+            "payment_method": "Unspecified",
+            "vendor": "General Vendor",
+            "department": "General",
+            "category": "Miscellaneous",
+        }
+        for col, default_val in optional_defaults.items():
+            if col not in df.columns:
+                df[col] = default_val
+            else:
+                df[col] = df[col].fillna(default_val)
 
         budgets_df = None
         if budgets_file is not None and budgets_file.filename:
@@ -204,7 +221,7 @@ async def upload(file: UploadFile = File(...), budgets_file: UploadFile | None =
             b_name = budgets_file.filename.lower()
             budgets_df = pd.read_csv(io.BytesIO(b_raw)) if b_name.endswith(".csv") else pd.read_excel(io.BytesIO(b_raw))
 
-        res = run_audit(df, budgets_df, verbose=False)
+        res = run_audit(df, budgets_df, verbose=False, amount_limit=amount_limit, flag_weekends=flag_weekends)
         res.source_path = file.filename or "<upload>"
         persist_run(res)
         return _payload(res)
