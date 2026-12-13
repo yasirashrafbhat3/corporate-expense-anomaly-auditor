@@ -587,7 +587,8 @@ document.addEventListener('DOMContentLoaded', () => {
   async function askAriaBackend(question) {
     const typingEl = addTyping();
     try {
-      const res = await fetch('/api/chat', {
+      const chatUrl = (typeof API !== 'undefined' && API.baseUrl) ? `${API.baseUrl}/api/chat` : '/api/chat';
+      const res = await fetch(chatUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

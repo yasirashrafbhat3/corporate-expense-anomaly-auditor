@@ -297,6 +297,27 @@ async def chat_with_aria(payload: dict):
         except Exception:
             pass
 
+    if any(g == q_lower.rstrip("!?., ") or q_lower.startswith(g + " ") for g in ("hi", "hello", "hey", "yo", "sup", "hola", "namaste")):
+        status_note = f"Right now I have <strong>{len(df):,} transactions</strong> loaded and ready." if not df.empty else "Upload a CSV/Excel expense file or click <strong>Demo Record (1,005)</strong> whenever you're ready."
+        return {
+            "reply": f"Hey! 👋 I'm <strong>Aria</strong>, your Corporate Expense &amp; Policy Advisor. {status_note} Ask me anything about flagged claims, departments, weekend spend, duplicates, or specific IDs like <code>EXP0001</code>.",
+            "filter_action": None,
+            "source": "local",
+        }
+
+    if any(p in q_lower for p in ("what is new", "what's new", "who are you", "what can you do", "help", "features", "capabilities")):
+        return {
+            "reply": (
+                "Here is what I can do for you right now:<br>"
+                "• <strong>Live Ledger Analysis:</strong> Break down spend and risk by department, category, employee, or weekend dates.<br>"
+                "• <strong>Deep Claim Lookup:</strong> Paste any Expense ID (e.g., <code>EXP0012</code>) or Employee ID (<code>EMP104</code>) for full anomaly &amp; ML detector explanations.<br>"
+                "• <strong>One-Click Dashboard Filtering:</strong> Say <em>'Show High risk in Finance'</em> and I'll filter the Audit table for you automatically.<br>"
+                "• <strong>Policy &amp; Export Guidance:</strong> Explain corporate rules, row quarantine notices, or accounting-ready CSV exports."
+            ),
+            "filter_action": None,
+            "source": "local",
+        }
+
     if df.empty:
         return {"reply": "Please upload a CSV/Excel expense sheet or click <strong>Demo Record (1,005)</strong> first so I can analyze your transactions.", "filter_action": None, "source": "local"}
 
