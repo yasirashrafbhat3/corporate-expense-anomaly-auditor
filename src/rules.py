@@ -11,7 +11,7 @@ def _safe_date(series):
     return pd.to_datetime(series, errors="coerce", format="mixed")
 
 
-def detect_rules(df, amount_limit=DEFAULT_AMOUNT_LIMIT, budgets=None, freq_z=3.0):
+def detect_rules(df, amount_limit=DEFAULT_AMOUNT_LIMIT, budgets=None, freq_z=3.0, flag_weekends=True):
     out = df.copy().reset_index(drop=True)
     reasons = pd.Series("", index=out.index, dtype="object")
     hits = pd.Series(0, index=out.index, dtype="int64")
@@ -26,7 +26,8 @@ def detect_rules(df, amount_limit=DEFAULT_AMOUNT_LIMIT, budgets=None, freq_z=3.0
     add(amt > amount_limit, f"Amount exceeds policy limit of {amount_limit:,.0f}")
 
     dates = _safe_date(out.get("expense_date", pd.Series(pd.NaT, index=out.index)))
-    add(dates.dt.dayofweek.isin(WEEKEND_DAYS), "Weekend transaction")
+    if flag_weekends:
+        add(dates.dt.dayofweek.isin(WEEKEND_DAYS), "Weekend transaction")
 
     if "employee_id" in out.columns:
         counts = out.groupby("employee_id")["employee_id"].transform("count").astype(float)

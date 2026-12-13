@@ -70,7 +70,7 @@ def _validate_expense_columns(df):
         raise ValueError(f"Missing required expense columns: {sorted(missing)}. Expected columns: {REQUIRED_EXPENSE_COLUMNS}")
 
 
-def run_audit(expenses, budgets=None, verbose=True):
+def run_audit(expenses, budgets=None, verbose=True, amount_limit=50000.0, flag_weekends=True):
     notes = []
     if isinstance(expenses, (str, Path)):
         source = str(expenses)
@@ -107,7 +107,7 @@ def run_audit(expenses, budgets=None, verbose=True):
         axis=1,
     )
     report = build_explanations(report)
-    report = detect_rules(report, budgets=budgets_df)
+    report = detect_rules(report, amount_limit=float(amount_limit), budgets=budgets_df, flag_weekends=bool(flag_weekends))
     report = detect_fuzzy_duplicates(report)
     report = compute_risk(report)
 
