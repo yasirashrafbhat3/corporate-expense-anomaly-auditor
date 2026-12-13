@@ -64,17 +64,18 @@
         <h1 id="pageTitle" class="page-title">Executive Overview</h1>
       </div>
       <div class="topbar-controls">
-        <div class="search-field">
+        <div id="activeSearchWrap" class="search-field" hidden>
           <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/><path d="M20 20l-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
           <input id="globalSearch" type="search" class="input search-input" placeholder="Search ID, employee, vendor..." aria-label="Search transactions">
         </div>
-        <button id="topbarUploadBtn" class="btn btn-primary btn-sm topbar-upload-btn" type="button" title="Upload CSV or Excel expense file">Upload File</button>
-        <select id="globalDateRange" class="select date-select" aria-label="Date range">
+        <select id="globalDateRange" class="select date-select" aria-label="Date range" hidden>
           <option value="all" selected>All dates</option>
           <option value="30d">Last 30 days</option>
           <option value="90d">Last 90 days</option>
           <option value="12m">Last 12 months</option>
         </select>
+        <button id="loadDemoBtn" class="btn btn-secondary btn-sm" type="button">Demo Record (1,005)</button>
+        <button id="newAuditBtn" class="btn btn-primary btn-sm" type="button" hidden>+ New Audit</button>
       </div>
     </header>
 
@@ -84,13 +85,45 @@
     </div>
     <div id="errorBanner" class="error-banner" role="alert" hidden></div>
 
-    <div id="loadingState" class="loading-state" aria-live="polite">
-      <div class="loading-grid">
-        <div class="skeleton-card"></div><div class="skeleton-card"></div><div class="skeleton-card"></div>
-        <div class="skeleton-card"></div><div class="skeleton-card"></div><div class="skeleton-card"></div>
+    <section id="uploadLanding" class="landing-workspace" aria-label="Audit Upload Studio">
+      <div class="landing-card">
+        <div class="landing-badge">AI &amp; Statistical Compliance Engine</div>
+        <h2 class="landing-title">Corporate Office Expense Anomaly Auditor</h2>
+        <p class="landing-subtitle">Upload an expense ledger (<code>.csv</code>, <code>.xlsx</code>, or <code>.xls</code>) to run multi-model anomaly detection, duplicate screening, policy rule checks, and transparent 0–100 risk scoring.</p>
+
+        <div id="dropZone" class="drop-zone" tabindex="0" role="button" aria-label="Drop expense file or click to browse">
+          <div class="drop-icon" aria-hidden="true">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none"><path d="M12 16V4m0 0l-4 4m4-4l4 4M4 17v1a2 2 0 002 2h12a2 2 0 002-2v-1" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+          <div class="drop-primary">Drag &amp; drop your corporate expense file here</div>
+          <div class="drop-secondary">or click to browse from your computer (.csv, .xlsx, .xls)</div>
+          <input id="landingFileInput" type="file" accept=".csv,.xlsx,.xls" hidden>
+        </div>
+
+        <div class="landing-options">
+          <label class="budget-attach-label" for="landingBudgetInput">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M21.44 11.05l-9.19 9.19a6 6 0 01-8.49-8.49l9.19-9.19a4 4 0 015.66 5.66l-9.2 9.19a2 2 0 01-2.83-2.83l8.49-8.48" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            <span id="budgetFileLabel">Optional: Attach Department Budgets (.csv / .xlsx)</span>
+          </label>
+          <input id="landingBudgetInput" type="file" accept=".csv,.xlsx,.xls" hidden>
+        </div>
+
+        <div id="landingStatus" class="landing-status" hidden></div>
+
+        <div class="landing-divider"><span>OR EXPLORE PRE-LOADED SAMPLE</span></div>
+
+        <div class="landing-demo-row">
+          <button id="landingDemoBtn" class="btn btn-secondary" type="button">Load Demo Record (1,005 Corporate Transactions)</button>
+        </div>
+
+        <div class="landing-pillars">
+          <div class="pillar-item"><strong>40% ML Consensus</strong><span>K-Means, Isolation Forest &amp; LOF</span></div>
+          <div class="pillar-item"><strong>25% Policy Rules</strong><span>Limits, Weekends, Spikes &amp; Budgets</span></div>
+          <div class="pillar-item"><strong>20% Duplicates</strong><span>Exact &amp; 7-Day Fuzzy Matches</span></div>
+          <div class="pillar-item"><strong>15% Category IQR</strong><span>Category-Relative Outlier Fences</span></div>
+        </div>
       </div>
-      <p class="loading-caption">Loading audit dataset...</p>
-    </div>
+    </section>
 
     <main id="mainContent" class="main-content" hidden>
       <section id="overview" class="dashboard-section">

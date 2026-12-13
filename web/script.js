@@ -289,19 +289,87 @@ function toCSV(rows) {
   return [cols.join(','), ...rows.map(r => cols.map(c => esc(r[c])).join(','))].join('\n');
 }
 
-// --- Event bindings
-document.addEventListener('DOMContentLoaded', async () => {
-  const loading = document.getElementById('loadingState'), main = document.getElementById('mainContent'),
-        errB = document.getElementById('errorBanner');
+function showLandingView() {
+  document.getElementById('uploadLanding').hidden = false;
+  document.getElementById('mainContent').hidden = true;
+  document.getElementById('activeSearchWrap').hidden = true;
+  document.getElementById('globalDateRange').hidden = true;
+  document.getElementById('newAuditBtn').hidden = true;
+  document.getElementById('pageTitle').textContent = 'Expense Audit Workspace';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function showAuditWorkspace(sourceLabel) {
+  document.getElementById('uploadLanding').hidden = true;
+  document.getElementById('mainContent').hidden = false;
+  document.getElementById('activeSearchWrap').hidden = false;
+  document.getElementById('globalDateRange').hidden = false;
+  document.getElementById('newAuditBtn').hidden = false;
+  document.getElementById('pageTitle').textContent = sourceLabel || 'Executive Overview';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+async function runAuditUpload(file, budgetFile, statusEl) {
+  if (!file) return;
+  if (statusEl) {
+    statusEl.hidden = false;
+    statusEl.className = 'landing-status is-loading';
+    statusEl.textContent = `Running ML & compliance audit on "${file.name}"...`;
+  }
   try {
+    const fd = new FormData();
+    fd.append('file', file);
+    if (budgetFile) fd.append('budgets_file', budgetFile);
+    const r = await fetch(`${API.baseUrl}/api/upload`, { method: 'POST', body: fd });
+    if (!r.ok) {
+      let detail = `Server returned HTTP ${r.status}`;
+      try {
+        const errBody = await r.json();
+        if (errBody && errBody.detail) detail = errBody.detail;
+      } catch (_) {}
+      throw new Error(detail);
+    }
+    const data = await r.json();
+    window.replaceData(data);
+    if (statusEl) {
+      statusEl.className = 'landing-status is-success';
+      statusEl.textContent = `Audited ${fmtInt(data.summary?.total_transactions || 0)} transactions from ${file.name}.`;
+    }
+    showAuditWorkspace(`Audit Report — ${file.name}`);
+  } catch (err) {
+    if (statusEl) {
+      statusEl.hidden = false;
+      statusEl.className = 'landing-status is-error';
+      statusEl.textContent = `Validation Error: ${err.message}`;
+    }
+  }
+}
+
+async function loadDemoRecord() {
+  const statusEl = document.getElementById('landingStatus');
+  const errB = document.getElementById('errorBanner');
+  if (statusEl) {
+    statusEl.hidden = false;
+    statusEl.className = 'landing-status is-loading';
+    statusEl.textContent = 'Loading 1,005-transaction corporate demo dataset...';
+  }
+  try {
+    errB.hidden = true;
     const data = await API.fetchAudit();
     window.replaceData(data);
-    loading.hidden = true; main.hidden = false;
+    if (statusEl) statusEl.hidden = true;
+    showAuditWorkspace('Executive Overview — Demo Record (1,005)');
   } catch (e) {
-    loading.hidden = true; errB.hidden = false;
-    errB.textContent = `Could not load audit data: ${e.message}. Showing demonstration shape.`;
-    window.replaceData(structuredClone(DEMO_DATA)); main.hidden = false;
+    if (statusEl) {
+      statusEl.className = 'landing-status is-error';
+      statusEl.textContent = `Could not connect to backend: ${e.message}`;
+    }
   }
+}
+
+// --- Event bindings
+document.addEventListener('DOMContentLoaded', () => {
+  showLandingView();
 
   document.querySelectorAll('.nav-item').forEach(a => {
     a.addEventListener('click', () => {
@@ -356,27 +424,46 @@ document.addEventListener('DOMContentLoaded', async () => {
   document.getElementById('exportSummaryBtn').addEventListener('click', () => download('summary.csv', toCSV([state.data.summary || {}]), 'text/csv'));
   document.getElementById('exportExcelBtn').addEventListener('click', () => download('audit_report.xls', toCSV(state.data.transactions || []), 'application/vnd.ms-excel'));
 
-  document.getElementById('expenseFileInput').addEventListener('change', async e => {
-    const f = e.target.files[0]; if (!f) return;
-    const status = document.getElementById('uploadStatus');
-    status.hidden = false; status.textContent = `Uploading ${f.name}...`;
-    try {
-      const fd = new FormData(); fd.append('file', f);
-      const r = await fetch(`${API.baseUrl}/api/upload`, { method: 'POST', body: fd });
-      if (!r.ok) throw new Error(`Upload failed: ${r.status}`);
-      const data = await r.json(); window.replaceData(data);
-      status.textContent = `Loaded ${data.summary?.total_transactions || 0} transactions from ${f.name}.`;
-    } catch (err) { status.textContent = `Upload error: ${err.message}`; }
-  });
-});
+  const landingFileInp = document.getElementById('landingFileInput');
+  const landingBudgetInp = document.getElementById('landingBudgetInput');
+  const landingStatus = document.getElementById('landingStatus');
+  const dropZone = document.getElementById('dropZone');
 
-
-document.addEventListener('DOMContentLoaded', () => {
-  const upBtn = document.getElementById('topbarUploadBtn');
-  const fileInp = document.getElementById('expenseFileInput');
-  if (upBtn && fileInp) {
-    upBtn.addEventListener('click', () => {
-      fileInp.click();
+  if (landingBudgetInp) {
+    landingBudgetInp.addEventListener('change', e => {
+      const bf = e.target.files[0];
+      document.getElementById('budgetFileLabel').textContent = bf ? `Attached Budget: ${bf.name}` : 'Optional: Attach Department Budgets (.csv / .xlsx)';
     });
   }
+  if (landingFileInp) {
+    landingFileInp.addEventListener('change', e => {
+      const f = e.target.files[0];
+      const bf = landingBudgetInp ? landingBudgetInp.files[0] : null;
+      runAuditUpload(f, bf, landingStatus);
+    });
+  }
+  if (dropZone && landingFileInp) {
+    dropZone.addEventListener('click', () => landingFileInp.click());
+    dropZone.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); landingFileInp.click(); } });
+    ['dragenter', 'dragover'].forEach(evt => dropZone.addEventListener(evt, e => { e.preventDefault(); dropZone.classList.add('is-dragover'); }));
+    ['dragleave', 'drop'].forEach(evt => dropZone.addEventListener(evt, e => { e.preventDefault(); dropZone.classList.remove('is-dragover'); }));
+    dropZone.addEventListener('drop', e => {
+      const f = e.dataTransfer?.files?.[0];
+      const bf = landingBudgetInp ? landingBudgetInp.files[0] : null;
+      runAuditUpload(f, bf, landingStatus);
+    });
+  }
+
+  document.getElementById('expenseFileInput').addEventListener('change', e => {
+    const f = e.target.files[0];
+    runAuditUpload(f, null, document.getElementById('uploadStatus'));
+  });
+
+  document.getElementById('loadDemoBtn')?.addEventListener('click', loadDemoRecord);
+  document.getElementById('landingDemoBtn')?.addEventListener('click', loadDemoRecord);
+  document.getElementById('newAuditBtn')?.addEventListener('click', () => {
+    if (landingFileInp) landingFileInp.value = '';
+    if (landingStatus) landingStatus.hidden = true;
+    showLandingView();
+  });
 });

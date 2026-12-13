@@ -172,7 +172,28 @@ async def upload(file: UploadFile = File(...), budgets_file: UploadFile | None =
             raise ValueError("Unsupported file format. Please upload a .csv, .xlsx, or .xls file.")
 
         df.columns = [str(c).strip() for c in df.columns]
-        df = df.rename(columns={"timestamp": "expense_date", "amount_usd": "amount"})
+        alias_map = {
+            "id": "expense_id",
+            "transaction_id": "expense_id",
+            "tx_id": "expense_id",
+            "emp_id": "employee_id",
+            "staff_id": "employee_id",
+            "dept": "department",
+            "expense_category": "category",
+            "type": "category",
+            "timestamp": "expense_date",
+            "date": "expense_date",
+            "transaction_date": "expense_date",
+            "amount_usd": "amount",
+            "amount_inr": "amount",
+            "cost": "amount",
+            "total": "amount",
+            "payment": "payment_method",
+            "mode": "payment_method",
+            "merchant": "vendor",
+            "supplier": "vendor",
+        }
+        df = df.rename(columns={c: alias_map[c.lower()] for c in df.columns if c.lower() in alias_map and alias_map[c.lower()] not in df.columns})
 
         budgets_df = None
         if budgets_file is not None and budgets_file.filename:
