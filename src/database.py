@@ -2,7 +2,7 @@
 from __future__ import annotations
 import json
 import sqlite3
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
 import pandas as pd
@@ -41,7 +41,7 @@ def persist_run(result, db_path=None):
         cur = conn.cursor()
         cur.execute(
             "INSERT INTO runs (created_at, source_path, total_rows, flagged_rows, summary_json) VALUES (?, ?, ?, ?, ?)",
-            (datetime.utcnow().isoformat(timespec="seconds"),
+            (datetime.now(timezone.utc).isoformat(timespec="seconds"),
              result.source_path or "<memory>",
              int(result.summary.get("total_transactions", 0)),
              int(result.summary.get("flagged_transactions", 0)),
@@ -51,7 +51,7 @@ def persist_run(result, db_path=None):
         for note in result.notes:
             cur.execute(
                 "INSERT INTO audit_log (run_id, created_at, level, message) VALUES (?, ?, ?, ?)",
-                (run_id, datetime.utcnow().isoformat(timespec="seconds"), "INFO", str(note)),
+                (run_id, datetime.now(timezone.utc).isoformat(timespec="seconds"), "INFO", str(note)),
             )
         conn.commit()
         return run_id

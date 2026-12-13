@@ -1,109 +1,43 @@
 # Corporate Expense Anomaly Auditor
 
-An end-to-end expense auditing tool: upload corporate expense data, detect
-anomalies, duplicates, rule violations and produce a weighted risk score with
-explanations. Ships with a **Terminal CLI** and a **Streamlit dashboard**, both
-driven by the same engine (`src/engine.py`).
+An end-to-end corporate expense auditing system combining **Data Analytics** and **Unsupervised Machine Learning** to clean expense datasets, detect anomalies, evaluate policy violations, and compute a transparent, normalized `0–100` risk score with human-readable explanations.
 
-## Features
+All interfaces—**Terminal CLI (`main.py`)**, **Streamlit Dashboard (`app.py`)**, and **FastAPI + HTML/JS Web Dashboard (`api.py`, `web/`)**—consume the exact same core engine (`src/engine.py`).
 
-- CSV **and** Excel ingestion (no size limit)
-- Data-quality handling: invalid rows separated, not silently dropped
-- Exact + fuzzy duplicate detection
-- Unsupervised anomaly detection: K-Means (MiniBatch fallback above 10,000 rows), Isolation Forest, Local Outlier Factor, Category-wise IQR
-- Rule-based detectors: weekend, over-policy, employee frequency spike, repeated vendor+amount, budget overrun
-- Weighted risk score (0-100) and risk level (Low / Medium / High / Critical)
-  - 40% model votes, 25% IQR severity, 20% rule hits, 15% amount percentile
-- Human-readable explanations per flagged transaction
-- CSV and multi-sheet Excel reports
-- SQLite audit history (`data/audit_history.db`)
+## Key Capabilities
 
-## Install
+- **Multi-Format Ingestion & Validation:** Accepts arbitrary `.csv`, `.xlsx`, and `.xls` expense and budget files, normalizes currency/date formats, and separates invalid rows into `invalid_records.csv` with explicit `rejection_reason` values instead of silently dropping data.
+- **Automated EDA & Feature Engineering:** Generates 5 diagnostic plots and summary CSVs (`src/eda.py`), engineers 19 features from date parts, `log1p(amount)`, and categorical encodings (`src/transformation.py`), and runs Variance Threshold, ANOVA F-test, and PCA diagnostics (`src/feature_selection.py`).
+- **Four Complementary Anomaly Detectors (`src/anomaly_detection.py`):**
+  1. **K-Means Clustering (ML):** Flags transactions whose Euclidean distance to their assigned cluster centroid exceeds mean + 2 * std (with `MiniBatchKMeans` scaling above 10,000 rows).
+  2. **Isolation Forest (ML):** Isolates unusual multi-feature combinations via random tree partitioning (`contamination=0.02`).
+  3. **Local Outlier Factor / LOF (ML):** Identifies local density deviations relative to `k=20` nearest neighbours (`contamination=0.02`).
+  4. **Category-wise IQR (Statistical):** Flags values outside `[Q1 - 1.5 * IQR, Q3 + 1.5 * IQR]` computed per expense category so high-cost categories (e.g., Software) are judged against their own baseline rather than Food or Office Supplies.
+- **Predefined Python Business Rules (`src/rules.py`):** Evaluates policy amount limits (`> 50,000`), weekend expenses, employee submission frequency spikes (`> 3 sigma`), repeated `vendor + amount` pairs, and monthly department budget overruns.
+- **Exact & Fuzzy Duplicate Detection (`src/cleaning.py`, `src/duplicates.py`):** Detects identical multi-column records as well as same-employee, same-vendor, same-amount claims submitted within a 7-day window.
+- **Transparent Weighted Risk Scoring (`src/risk.py`):**
+  `Risk Score = 0.40 * M + 0.25 * B + 0.20 * D + 0.15 * S`
+  - **M (40% — Machine Learning Evidence):** Consensus and normalized anomaly intensity across K-Means, Isolation Forest, and LOF (excludes IQR to prevent double-counting).
+  - **B (25% — Business-Rule Evidence):** 25 points per triggered rule, capped at 100.
+  - **D (20% — Duplicate Evidence):** 100 for exact duplicates, 75 for 7-day fuzzy duplicates, 0 otherwise.
+  - **S (15% — Statistical Outlier Evidence):** Category-wise IQR excess severity scaled onto `[50, 100]` outside fences (0 inside).
+  - **Risk Tiers:** `0–24.99` **Low** | `25–49.99` **Medium** | `50–74.99` **High** | `75–100` **Critical**. Missing evidence components are explicitly re-weighted rather than silently zeroed.
+- **Persistence & Multi-Sheet Reporting:** Logs every run in SQLite (`data/audit_history.db`) and exports CSV reports plus an 8-to-9 sheet `audit_report.xlsx` workbook.
+
+## Installation & Usage
 
     git clone https://github.com/yasirashrafbhat3/corporate-expense-anomaly-auditor.git
     cd corporate-expense-anomaly-auditor
     python3 -m venv .venv && source .venv/bin/activate
     pip install -r requirements.txt
 
-## Run the Terminal application
+- **Terminal CLI:** `python3 main.py --input data/raw/expenses.csv --budgets data/raw/budgets.csv`
+- **Streamlit Dashboard:** `streamlit run app.py`
+- **FastAPI Backend:** `uvicorn api:app --reload --port 8000`
+- **Test Suite:** `pytest -v`
 
-    python3 main.py --input data/raw/expenses.csv
-    python3 main.py --input data/raw/expenses.csv --budgets data/raw/budgets.csv
-    python3 main.py --input my_expenses.xlsx --out data/processed
-    python3 main.py --input big.csv --json-summary > summary.json
+## Notes & Scope Boundaries
 
-Options: `--input` / `-i` (required), `--budgets` / `-b`, `--out` / `-o`, `--json-summary`, `--quiet` / `-q`.
-
-## Run the Streamlit dashboard
-
-    streamlit run app.py
-
-Open http://localhost:8501, upload a CSV or Excel expense file (optionally a budget file), and click **Run expense audit**.
-
-## Output reports (`data/processed/`)
-
-| File | Contents |
-|---|---|
-| audit_report.csv | Full report, every column |
-| all_transactions.csv | Same as above |
-| suspicious_transactions.csv | Rows flagged by at least one model |
-| high_risk_transactions.csv | risk_level in {Critical, High} |
-| duplicate_transactions.csv | Fuzzy duplicates |
-| invalid_records.csv | Rows rejected during cleaning |
-| summary.csv | One-row KPI summary |
-| audit_report.xlsx | Multi-sheet Excel workbook |
-
-## Connecting authorised company data
-
-API connectors live in `src/api_connectors.py`. Each is a stub that becomes live once the required environment variables are set:
-
-| Source | Environment variables |
-|---|---|
-| SAP | SAP_BASE_URL, SAP_CLIENT_ID, SAP_CLIENT_SECRET |
-| Oracle Financials | ORACLE_BASE_URL, ORACLE_USER, ORACLE_PASSWORD |
-| Zoho Books | ZOHO_CLIENT_ID, ZOHO_CLIENT_SECRET, ZOHO_REFRESH_TOKEN |
-| QuickBooks | QBO_CLIENT_ID, QBO_CLIENT_SECRET, QBO_REALM_ID |
-
-    cp .env.example .env
-    python3 -c "from src.api_connectors import available_connectors; print(available_connectors())"
-
-`fetch_from("sap")` etc. raises a clear RuntimeError until credentials are present. No connector makes an external call without them, and `.env` is gitignored.
-
-## Tests
-
-    pytest -q
-
-## Troubleshooting
-
-| Symptom | Fix |
-|---|---|
-| ModuleNotFoundError: openpyxl | pip install openpyxl |
-| Missing required expense columns: [...] | Ensure the 8 required columns are present |
-| Only N valid transactions found | At least 10 valid rows are needed |
-| Streamlit page blank / stale | Ctrl-C, re-run `streamlit run app.py`, hard-refresh |
-| data/processed/ missing | It is created automatically on first run |
-
-## Architecture
-
-    data/raw/*.csv, *.xlsx
-          |
-    src/engine.run_audit()
-          |- src/cleaning.clean_expenses
-          |- src/transformation.transform_expenses
-          |- src/anomaly_detection.detect_*
-          |- src/duplicates.detect_fuzzy_duplicates
-          |- src/rules.detect_rules
-          |- src/risk.compute_risk
-          |- src/anomaly_detection.build_explanations
-          |
-          |- main.py  (CLI)
-          |- app.py   (Streamlit)
-
-    Reports -> src/reporting.write_reports -> data/processed/
-    History -> src/database.persist_run    -> data/audit_history.db
-
-## Notes
-
-- Flags are investigation leads, not fraud determinations.
-- The sample data is synthetic. Do not interpret flag counts as accuracy.
-- Risk weights and rule thresholds are in `src/risk.py` / `src/rules.py`.
+- **Investigation Leads, Not Fraud Proof:** Anomaly flags and risk scores prioritize transactions for human audit review; they do not establish legal fraud.
+- **Predefined Python Rules:** Policy checks are implemented as configurable Python rules in `src/rules.py` rather than dynamic PDF/policy document parsing.
+- **Enterprise Connectors (`src/api_connectors.py`):** Stub interfaces for SAP, Oracle Financials, Zoho Books, and QuickBooks remain inactive until explicit environment credentials are configured.

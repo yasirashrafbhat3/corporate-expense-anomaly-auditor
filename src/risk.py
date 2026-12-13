@@ -43,12 +43,7 @@ def classify_risk_score(score: float) -> str:
 
 
 def _normalize_intensity(series: pd.Series, threshold: pd.Series | float | None = None) -> pd.Series:
-    """Normalize a continuous anomaly score onto [0, 100] without batch-max distortion.
-
-    When a decision threshold is known (e.g. K-Means distance threshold), scores at
-    the threshold map to 50.0 and scores at 2x threshold map to 100.0.
-    Otherwise, robust median/IQR scaling maps the median to 15.0 and upper tail to 100.0.
-    """
+    """Normalize a continuous anomaly score onto [0, 100] without batch-max distortion."""
     s = pd.to_numeric(series, errors="coerce").fillna(0.0)
     if threshold is not None:
         t = pd.to_numeric(threshold, errors="coerce").replace(0, np.nan)
@@ -85,8 +80,11 @@ def _compute_ml_component(df: pd.DataFrame) -> tuple[pd.Series, bool]:
 
     if intensities:
         mean_intensity = pd.concat(intensities, axis=1).mean(axis=1)
-        # Anchor unflagged rows so background noise stays low (<25) while flagged rows scale 45-100
-        intensity_component = np.where(ml_votes > 0, mean_intensity.clip(lower=40.0), (mean_intensity * 0.35).clip(upper=25.0))
+        intensity_component = np.where(
+            ml_votes > 0,
+            mean_intensity.clip(lower=40.0),
+            (mean_intensity * 0.35).clip(upper=25.0),
+        )
         m_score = 0.60 * vote_score + 0.40 * pd.Series(intensity_component, index=df.index)
     else:
         m_score = vote_score
@@ -113,38 +111,33 @@ def _compute_duplicate_component(df: pd.DataFrame) -> tuple[pd.Series, bool]:
     exact = df["possible_duplicate"].fillna(False).astype(bool) if has_exact else pd.Series(False, index=df.index)
     fuzzy = df["fuzzy_duplicate"].fillna(False).astype(bool) if has_fuzzy else pd.Series(False, index=df.index)
 
-    d_score = np.select(
-        [exact, fuzzy],
-        [100.0, 75.0],
-        default=0.0,
-    )
+    d_score = np.select([exact, fuzzy], [100.0, 75.0], default=0.0)
     return pd.Series(d_score, index=df.index, dtype=float), True
 
 
 def _compute_statistical_component(df: pd.DataFrame) -> tuple[pd.Series, bool]:
-    """Compute S in [0, 100] from category-wise IQR deviation (context-aware, not raw amount)."""
+    """Compute S in [0, 100] from category-wise IQR deviation (context-aware)."""
     if "iqr_anomaly" not in df.columns and "iqr_score" not in df.columns:
         return pd.Series(np.nan, index=df.index), False
 
-    is_outlier = df["iqr_anomaly"].fillna(False).astype(bool) if "iqr_anomaly" in df.columns else (
-        pd.to_numeric(df["iqr_score"], errors="coerce").fillna(0.0) > 0
+    is_outlier = (
+        df["iqr_anomaly"].fillna(False).astype(bool)
+        if "iqr_anomaly" in df.columns
+        else (pd.to_numeric(df["iqr_score"], errors="coerce").fillna(0.0) > 0)
     )
     excess = pd.to_numeric(df.get("iqr_score", pd.Series(0.0, index=df.index)), errors="coerce").fillna(0.0).clip(lower=0.0)
 
     if "iqr_q1" in df.columns and "iqr_q3" in df.columns:
-        iqr_spread = (pd.to_numeric(df["iqr_q3"], errors="coerce") - pd.to_numeric(df["iqr_q1"], errors="coerce")).abs().fillna(0.0)
+        iqr_spread = (
+            pd.to_numeric(df["iqr_q3"], errors="coerce") - pd.to_numeric(df["iqr_q1"], errors="coerce")
+        ).abs().fillna(0.0)
         scale = iqr_spread.clip(lower=1.0)
     else:
         positive_excess = excess[excess > 0]
-        scale = float(positive_excess.median()) if not positive_excess.empty else 1.0
-        scale = max(scale, 1.0)
+        scale = max(float(positive_excess.median()) if not positive_excess.empty else 1.0, 1.0)
 
     iqr_multiples = excess / scale
-    s_raw = np.where(
-        is_outlier,
-        (50.0 + 25.0 * iqr_multiples).clip(50.0, 100.0),
-        0.0,
-    )
+    s_raw = np.where(is_outlier, (50.0 + 25.0 * iqr_multiples).clip(50.0, 100.0), 0.0)
     return pd.Series(s_raw, index=df.index, dtype=float), True
 
 
@@ -173,14 +166,11 @@ def compute_risk(report: pd.DataFrame) -> pd.DataFrame:
     active_weight_sum = sum(w for (_, avail, w) in availability.values() if avail)
     missing_names = [name for name, (_, avail, _) in availability.items() if not avail]
 
-    if active_weight_sum <= 0:
-        weighted = pd.Series(0.0, index=out.index)
-    else:
-        weighted = pd.Series(0.0, index=out.index)
-        for name, (comp_series, avail, w) in availability.items():
+    weighted = pd.Series(0.0, index=out.index)
+    if active_weight_sum > 0:
+        for _, (comp_series, avail, w) in availability.items():
             if avail:
-                effective_w = w / active_weight_sum
-                weighted = weighted + effective_w * comp_series.fillna(0.0)
+                weighted = weighted + (w / active_weight_sum) * comp_series.fillna(0.0)
 
     out["ml_risk_score"] = m_score.fillna(0.0).round(2)
     out["rule_risk_score"] = b_score.fillna(0.0).round(2)
@@ -194,7 +184,6 @@ def compute_risk(report: pd.DataFrame) -> pd.DataFrame:
         right=False,
     ).astype(str)
 
-    # Build deterministic, per-row explanation
     explanations = []
     missing_note = f" [Missing evidence re-weighted: {', '.join(missing_names)}]" if missing_names else ""
     for idx in out.index:
