@@ -376,13 +376,15 @@ async def chat_with_aria(payload: dict):
         return {"reply": "<strong>Active Corporate Policy Guardrails:</strong><br>• Single Claim Limit (customizable before upload, default ₹50,000)<br>• Weekend Spend Flag (Saturday/Sunday transactions)<br>• Employee Frequency Spike (&gt;3σ above peer average)<br>• Repeated Vendor + Exact Amount Check<br>• Department Monthly Budget Overrun Check", "filter_action": None, "source": "local"}
 
     hc_cnt = int(df["risk_level"].isin(["High", "Critical"]).sum()) if "risk_level" in df.columns else 0
+    total_spend = float(df["amount"].sum()) if "amount" in df.columns else 0.0
+    exposure = float(summary.get("potential_exposure", 0) or 0)
     return {
         "reply": (
             f"<strong>Audit Snapshot ({len(df):,} transactions):</strong><br>"
-            f"• <strong>Total Spend:</strong> ₹{df["amount"].sum():,.2f}<br>"
+            f"• <strong>Total Spend:</strong> ₹{total_spend:,.2f}<br>"
             f"• <strong>High / Critical Claims:</strong> {hc_cnt:,}<br>"
-            f"• <strong>Potential Exposure:</strong> ₹{summary.get('potential_exposure', 0):,.2f}<br>"
-            f"Ask me things like <em>"Show High risk in Sales"</em>, <em>"Check weekend spend"</em>, <em>"Department breakdown"</em>, or any ID like <code>EXP0001</code>."
+            f"• <strong>Potential Exposure:</strong> ₹{exposure:,.2f}<br>"
+            "Ask me things like <em>'Show High risk in Sales'</em>, <em>'Check weekend spend'</em>, <em>'Department breakdown'</em>, or any ID like <code>EXP0001</code>."
         ),
         "filter_action": filter_action,
         "source": "local",
