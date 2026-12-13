@@ -742,3 +742,135 @@ document.addEventListener('DOMContentLoaded', () => {
     }, { passive: true });
   }
 });
+
+
+// --- Tasteful 3D Corporate Finance Office Virtual Scene (Three.js)
+document.addEventListener('DOMContentLoaded', () => {
+  const container = document.getElementById('corporate3dScene');
+  if (!container || typeof THREE === 'undefined') return;
+
+  const scene = new THREE.Scene();
+  scene.fog = new THREE.FogExp2(0xe6ecf3, 0.032);
+
+  const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 100);
+  camera.position.set(0, 3.2, 11.5);
+  camera.lookAt(0, 1.4, 0);
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  container.appendChild(renderer.domElement);
+
+  // Executive Boardroom Lighting
+  const ambient = new THREE.AmbientLight(0xffffff, 0.85);
+  scene.add(ambient);
+
+  const keyLight = new THREE.DirectionalLight(0xf8fafc, 0.95);
+  keyLight.position.set(6, 12, 8);
+  scene.add(keyLight);
+
+  const tealAccent = new THREE.PointLight(0x14b8a6, 0.75, 22);
+  tealAccent.position.set(-4.5, 4.2, 2);
+  scene.add(tealAccent);
+
+  const officeGroup = new THREE.Group();
+  scene.add(officeGroup);
+
+  // Architectural Polished Floor + Subtle Tile Grid
+  const floor = new THREE.Mesh(
+    new THREE.PlaneGeometry(34, 26),
+    new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.38, metalness: 0.08 })
+  );
+  floor.rotation.x = -Math.PI / 2;
+  officeGroup.add(floor);
+
+  const grid = new THREE.GridHelper(32, 32, 0x94a3b8, 0xcbd5e1);
+  grid.position.y = 0.01;
+  grid.material.opacity = 0.35;
+  grid.material.transparent = true;
+  officeGroup.add(grid);
+
+  // Panoramic Floor-to-Ceiling Window Mullions (Back Wall)
+  const mullionMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.35, metalness: 0.6 });
+  for (let x = -12; x <= 12; x += 4) {
+    const pillar = new THREE.Mesh(new THREE.BoxGeometry(0.14, 7.5, 0.22), mullionMat);
+    pillar.position.set(x, 3.75, -6.5);
+    officeGroup.add(pillar);
+  }
+  const topBeam = new THREE.Mesh(new THREE.BoxGeometry(26, 0.25, 0.3), mullionMat);
+  topBeam.position.set(0, 7.4, -6.5);
+  officeGroup.add(topBeam);
+
+  // Distant Minimalist Skyline Towers Outside Window
+  const towerMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.6, metalness: 0.15 });
+  const towerSpecs = [
+    [-9.5, 5.2, -11.5, 2.2], [-6.2, 7.4, -13.0, 2.5], [-2.5, 4.8, -11.0, 2.0],
+    [2.8, 8.2, -13.5, 2.6], [6.8, 5.8, -11.8, 2.2], [10.2, 6.9, -12.5, 2.4]
+  ];
+  towerSpecs.forEach(([tx, th, tz, tw]) => {
+    const t = new THREE.Mesh(new THREE.BoxGeometry(tw, th, tw), towerMat);
+    t.position.set(tx, th / 2, tz);
+    officeGroup.add(t);
+  });
+
+  // Minimalist Executive Conference Table & Glass Top
+  const tableBase = new THREE.Mesh(
+    new THREE.BoxGeometry(4.4, 0.72, 1.3),
+    new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45, metalness: 0.3 })
+  );
+  tableBase.position.set(0, 0.36, 1.2);
+  officeGroup.add(tableBase);
+
+  const glassTop = new THREE.Mesh(
+    new THREE.BoxGeometry(5.6, 0.08, 2.1),
+    new THREE.MeshPhysicalMaterial({ color: 0x0f766e, transparent: true, opacity: 0.28, roughness: 0.15, metalness: 0.1 })
+  );
+  glassTop.position.set(0, 0.76, 1.2);
+  officeGroup.add(glassTop);
+
+  // Sleek Executive Chairs Around Table
+  const chairMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.5 });
+  [-1.8, 0, 1.8].forEach(cx => {
+    const chair = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.95, 0.55), chairMat);
+    chair.position.set(cx, 0.52, -0.15);
+    officeGroup.add(chair);
+  });
+
+  // Subtle Floating Holographic Audit Glass Panels (Left & Right)
+  const panelMat = new THREE.MeshBasicMaterial({ color: 0x14b8a6, transparent: true, opacity: 0.12, side: THREE.DoubleSide });
+  const leftPanel = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1.5), panelMat);
+  leftPanel.position.set(-4.6, 2.35, -0.8);
+  leftPanel.rotation.y = 0.38;
+  officeGroup.add(leftPanel);
+
+  const rightPanel = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1.5), panelMat);
+  rightPanel.position.set(4.6, 2.35, -0.8);
+  rightPanel.rotation.y = -0.38;
+  officeGroup.add(rightPanel);
+
+  // Smooth Cursor Parallax & Gentle Architectural Camera Sway
+  let targetX = 0, targetY = 0;
+  window.addEventListener('mousemove', e => {
+    targetX = ((e.clientX / window.innerWidth) - 0.5) * 1.4;
+    targetY = ((e.clientY / window.innerHeight) - 0.5) * 0.55;
+  }, { passive: true });
+
+  window.addEventListener('resize', () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  });
+
+  let clock = 0;
+  function animate() {
+    requestAnimationFrame(animate);
+    clock += 0.008;
+    camera.position.x += (targetX + Math.sin(clock * 0.5) * 0.35 - camera.position.x) * 0.04;
+    camera.position.y += (3.15 - targetY - camera.position.y) * 0.04;
+    camera.lookAt(0, 1.45, -1.2);
+    leftPanel.position.y = 2.35 + Math.sin(clock) * 0.08;
+    rightPanel.position.y = 2.35 + Math.cos(clock) * 0.08;
+    renderer.render(scene, camera);
+  }
+  animate();
+});

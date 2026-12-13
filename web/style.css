@@ -316,3 +316,10 @@ body.is-landing .scroll-progress-bar{display:none}
 .nav-item{position:relative;transition:background .16s ease,color .16s ease,padding-left .16s ease}
 .nav-item.active{background:rgba(20,184,166,.14)!important;color:#FFFFFF!important;font-weight:600;padding-left:16px}
 .nav-item.active::before{content:"";position:absolute;left:0;top:6px;bottom:6px;width:3.5px;border-radius:0 4px 4px 0;background:linear-gradient(180deg,var(--teal-500),var(--cyan-400))}
+
+
+/* True 3D Corporate Office Canvas & Frosted Executive Glass Cards */
+#corporate3dScene{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:0;overflow:hidden;background:linear-gradient(180deg,#E8EEF5 0%,#DCE4EE 100%)}
+#corporate3dScene canvas{display:block;width:100%!important;height:100%!important}
+.main-wrapper,.dashboard-container,.section-block{background:transparent!important}
+.card,.kpi-card,.table-card,.chart-card,.topbar{background:rgba(255,255,255,.86)!important;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.78)!important;box-shadow:0 12px 32px rgba(15,23,42,.06)!important}
