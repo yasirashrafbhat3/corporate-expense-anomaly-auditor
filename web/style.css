@@ -297,3 +297,22 @@ body.is-landing .mobile-menu-btn{display:none!important}
 .btn-triage-hold:hover{background:#FDE68A}
 .btn-triage-reject{background:#FEE2E2;color:#991B1B;border:1px solid #FCA5A5}
 .btn-triage-reject:hover{background:#FECACA}
+
+
+/* Refined Architectural 3D Corporate Office Backdrop (Subtle Executive FinTech Aesthetic) */
+.corporate-3d-backdrop{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden;perspective:1300px;background:radial-gradient(circle at 50% 0%,#F8FAFC 0%,#EEF2F6 58%,#E2E8F0 100%)}
+.corp-3d-plane{position:absolute;transition:transform .35s cubic-bezier(.22,1,.36,1);will-change:transform}
+.corp-3d-floor{left:-15%;right:-15%;bottom:-22%;height:68vh;background-image:linear-gradient(to right,rgba(15,23,42,.045) 1px,transparent 1px),linear-gradient(to bottom,rgba(15,23,42,.045) 1px,transparent 1px);background-size:64px 64px;transform:rotateX(calc(68deg + var(--tilt-x,0deg))) rotateZ(calc(var(--tilt-y,0deg) * 0.6));transform-origin:bottom center;mask-image:linear-gradient(to top,rgba(0,0,0,.75) 10%,transparent 85%);-webkit-mask-image:linear-gradient(to top,rgba(0,0,0,.75) 10%,transparent 85%)}
+.corp-3d-wall-left{top:-10%;left:-6%;width:34vw;height:110vh;background:linear-gradient(135deg,rgba(255,255,255,.55) 0%,rgba(226,232,240,.18) 100%);border-right:1px solid rgba(148,163,184,.22);transform:rotateY(calc(24deg + var(--tilt-y,0deg))) translateZ(-80px);transform-origin:left center}
+.corp-3d-wall-right{top:-10%;right:-6%;width:34vw;height:110vh;background:linear-gradient(225deg,rgba(255,255,255,.55) 0%,rgba(226,232,240,.18) 100%);border-left:1px solid rgba(148,163,184,.22);transform:rotateY(calc(-24deg + var(--tilt-y,0deg))) translateZ(-80px);transform-origin:right center}
+.corp-3d-ambient-glow{position:absolute;top:-18%;left:50%;width:760px;height:360px;transform:translateX(-50%);background:radial-gradient(ellipse at center,rgba(20,184,166,.08) 0%,rgba(14,165,233,.04) 45%,transparent 75%)}
+.app-shell{position:relative;z-index:1;background:transparent!important}
+.landing-hero{background:transparent!important}
+.landing-card{background:rgba(255,255,255,.88)!important;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.9)!important;box-shadow:0 24px 60px rgba(15,23,42,.08),0 1px 3px rgba(15,23,42,.04)!important}
+
+/* Top Reading Progress Bar & Upgraded Active Sidebar Indicator */
+.scroll-progress-bar{position:fixed;top:0;left:0;height:3px;width:0%;background:linear-gradient(90deg,var(--teal-500),var(--cyan-400));z-index:90;transition:width .1s linear}
+body.is-landing .scroll-progress-bar{display:none}
+.nav-item{position:relative;transition:background .16s ease,color .16s ease,padding-left .16s ease}
+.nav-item.active{background:rgba(20,184,166,.14)!important;color:#FFFFFF!important;font-weight:600;padding-left:16px}
+.nav-item.active::before{content:"";position:absolute;left:0;top:6px;bottom:6px;width:3.5px;border-radius:0 4px 4px 0;background:linear-gradient(180deg,var(--teal-500),var(--cyan-400))}

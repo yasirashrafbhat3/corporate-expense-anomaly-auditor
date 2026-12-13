@@ -8,7 +8,14 @@
 <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 <script defer src="script.js"></script>
 </head>
-<body>
+<body class="is-landing">
+<div class="corporate-3d-backdrop" aria-hidden="true">
+  <div class="corp-3d-plane corp-3d-floor"></div>
+  <div class="corp-3d-plane corp-3d-wall-left"></div>
+  <div class="corp-3d-plane corp-3d-wall-right"></div>
+  <div class="corp-3d-ambient-glow"></div>
+</div>
+<div id="scrollProgressBar" class="scroll-progress-bar" aria-hidden="true"></div>
 <div class="app-shell">
   <div id="sidebarBackdrop" class="sidebar-backdrop" hidden></div>
 

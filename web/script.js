@@ -669,3 +669,76 @@ document.addEventListener('DOMContentLoaded', () => {
     download('approved_reimbursements_accounting.csv', toCSV(accountingRows), 'text/csv');
   });
 });
+
+
+// --- Real-Time Scroll-Spy for Left Sidebar & Top Scroll Progress Bar + Subtle 3D Parallax
+document.addEventListener('DOMContentLoaded', () => {
+  const navItems = Array.from(document.querySelectorAll('.nav-item[href^="#"]'));
+  const sections = navItems
+    .map(a => {
+      const id = a.getAttribute('href').slice(1);
+      const el = document.getElementById(id);
+      return el ? { id, el, link: a, title: a.dataset.title || a.textContent.trim() } : null;
+    })
+    .filter(Boolean);
+
+  let isClickScrolling = false;
+  let clickTimer = null;
+
+  navItems.forEach(a => {
+    a.addEventListener('click', () => {
+      isClickScrolling = true;
+      clearTimeout(clickTimer);
+      clickTimer = setTimeout(() => { isClickScrolling = false; }, 750);
+    });
+  });
+
+  function updateScrollSpy() {
+    const progressBar = document.getElementById('scrollProgressBar');
+    if (progressBar) {
+      const docH = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      const pct = Math.min(100, Math.max(0, (window.scrollY / docH) * 100));
+      progressBar.style.width = `${pct}%`;
+    }
+
+    if (document.body.classList.contains('is-landing') || isClickScrolling || !sections.length) return;
+
+    const triggerY = window.scrollY + 175;
+    let current = sections[0];
+
+    for (const sec of sections) {
+      const top = sec.el.getBoundingClientRect().top + window.scrollY;
+      if (triggerY >= top) {
+        current = sec;
+      }
+    }
+
+    // If scrolled near bottom of page, activate last section
+    if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 40) {
+      current = sections[sections.length - 1];
+    }
+
+    if (current && !current.link.classList.contains('active')) {
+      navItems.forEach(x => x.classList.remove('active'));
+      current.link.classList.add('active');
+      const titleEl = document.getElementById('pageTitle');
+      if (titleEl && current.title) titleEl.textContent = current.title;
+      current.link.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }
+  }
+
+  window.addEventListener('scroll', updateScrollSpy, { passive: true });
+  window.addEventListener('resize', updateScrollSpy, { passive: true });
+  setTimeout(updateScrollSpy, 200);
+
+  // Subtle executive 3D mouse parallax on corporate office backdrop
+  const backdrop = document.querySelector('.corporate-3d-backdrop');
+  if (backdrop) {
+    window.addEventListener('mousemove', e => {
+      const rx = ((e.clientY / window.innerHeight) - 0.5) * -3.5;
+      const ry = ((e.clientX / window.innerWidth) - 0.5) * 4.5;
+      backdrop.style.setProperty('--tilt-x', `${rx.toFixed(2)}deg`);
+      backdrop.style.setProperty('--tilt-y', `${ry.toFixed(2)}deg`);
+    }, { passive: true });
+  }
+});
