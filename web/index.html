@@ -127,7 +127,16 @@
 
     <main id="mainContent" class="main-content" hidden>
       <section id="overview" class="dashboard-section">
-        <div class="section-header"><div><h2 class="section-title">Executive Overview</h2><p class="section-subtitle">Aggregate spend posture, flagged exceptions, and exposure</p></div></div>
+        <div class="section-header section-header-wrap">
+          <div>
+            <h2 class="section-title">Executive &amp; Employee Audit Overview</h2>
+            <p class="section-subtitle">Real-time spend posture, policy compliance checks, and risk exposure</p>
+          </div>
+          <div class="policy-guide-pill" title="Corporate Expense Policy Thresholds">
+            <span>Policy Guardrails:</span>
+            <strong>Meals ≤ ₹3,000</strong> · <strong>Hotels ≤ ₹12,000</strong> · <strong>Travel ≤ ₹25,000</strong> · <strong>Single Claim ≤ ₹50,000</strong>
+          </div>
+        </div>
         <div id="kpiGrid" class="kpi-grid"></div>
       </section>
 
@@ -234,6 +243,15 @@
             <th>Actions</th>
           </tr></thead><tbody id="auditTbody"></tbody></table></div>
           <div id="auditEmptyState" class="empty-state" hidden><p>No transactions match your filters.</p></div>
+          <div class="table-footer">
+            <span id="auditPageInfo" class="page-info">Showing 0–0 of 0</span>
+            <div class="pagination-controls">
+              <button id="auditFirst" class="btn btn-secondary btn-sm" type="button">First</button>
+              <button id="auditPrev" class="btn btn-secondary btn-sm" type="button">Previous</button>
+              <button id="auditNext" class="btn btn-secondary btn-sm" type="button">Next</button>
+              <button id="auditLast" class="btn btn-secondary btn-sm" type="button">Last</button>
+            </div>
+          </div>
         </article>
       </section>
 
@@ -257,6 +275,43 @@
     <div id="modalBody" class="modal-body"></div>
     <div class="modal-footer"><button id="modalDoneBtn" class="btn btn-primary" type="button">Close</button></div>
   </div>
+</div>
+
+<!-- Human-Like AI Audit Copilot -->
+<div id="copilotRoot" class="copilot-root">
+  <button id="copilotToggleBtn" class="copilot-fab" type="button" aria-label="Open Audit Copilot">
+    <span class="copilot-fab-avatar" aria-hidden="true">A</span>
+    <span class="copilot-fab-text">Ask Aria · Audit Advisor</span>
+  </button>
+
+  <aside id="copilotDrawer" class="copilot-drawer" aria-label="Aria Audit Advisor Chat" hidden>
+    <div class="copilot-header">
+      <div class="copilot-persona">
+        <div class="copilot-avatar">A</div>
+        <div>
+          <div class="copilot-name">Aria <span class="copilot-online-dot"></span></div>
+          <div class="copilot-role">Corporate Expense &amp; Policy Advisor</div>
+        </div>
+      </div>
+      <button id="copilotCloseBtn" class="icon-btn" type="button" aria-label="Close chat">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M18 6L6 18M6 6l12 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+
+    <div id="copilotMessages" class="copilot-messages" aria-live="polite"></div>
+
+    <div class="copilot-chips">
+      <button type="button" class="copilot-chip" data-prompt="Give me an executive summary of this audit">Audit Summary</button>
+      <button type="button" class="copilot-chip" data-prompt="Which transactions are highest risk?">Top High-Risk</button>
+      <button type="button" class="copilot-chip" data-prompt="Which employee has the highest risk?">Top Employee</button>
+      <button type="button" class="copilot-chip" data-prompt="What are the corporate policy limits?">Policy Rules</button>
+    </div>
+
+    <form id="copilotForm" class="copilot-input-bar">
+      <input id="copilotInput" type="text" class="input copilot-input" placeholder="Ask about any ID (e.g. EXP1000), employee, or rule..." autocomplete="off">
+      <button type="submit" class="btn btn-primary btn-sm">Send</button>
+    </form>
+  </aside>
 </div>
 </body>
 </html>
