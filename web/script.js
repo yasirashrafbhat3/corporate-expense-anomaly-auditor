@@ -504,7 +504,7 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 
-// --- Audit Ledger Pagination Bindings & Aria Human-Like Audit Advisor
+// --- Audit Ledger Pagination Bindings & Full AI Aria Audit Copilot
 document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('auditFirst')?.addEventListener('click', () => { state.auditPage = 1; renderAudit(); });
   document.getElementById('auditPrev')?.addEventListener('click', () => { if (state.auditPage > 1) { state.auditPage--; renderAudit(); } });
@@ -517,26 +517,46 @@ document.addEventListener('DOMContentLoaded', () => {
     renderAudit();
   });
 
-  // Reset auditPage to 1 on search/filter/sort changes
   ['globalSearch', 'auditSearchInput'].forEach(id => document.getElementById(id)?.addEventListener('input', () => { state.auditPage = 1; renderAudit(); }));
   ['auditDeptFilter', 'auditRiskFilter'].forEach(id => document.getElementById(id)?.addEventListener('change', () => { state.auditPage = 1; renderAudit(); }));
 
-  // Copilot UI
   const toggleBtn = document.getElementById('copilotToggleBtn');
   const closeBtn = document.getElementById('copilotCloseBtn');
   const drawer = document.getElementById('copilotDrawer');
   const form = document.getElementById('copilotForm');
   const input = document.getElementById('copilotInput');
   const msgs = document.getElementById('copilotMessages');
+  const chatHistory = [];
 
-  function addBotMsg(htmlText) {
+  function addBotMsg(htmlText, filterAction) {
     if (!msgs) return;
     const div = document.createElement('div');
     div.className = 'chat-msg chat-bot';
-    div.innerHTML = `<div class="chat-avatar">A</div><div class="chat-bubble">${htmlText}</div>`;
+    let actionBtnHtml = '';
+    if (filterAction && (filterAction.risk || filterAction.department)) {
+      const label = [filterAction.department, filterAction.risk ? `${filterAction.risk} Risk` : ''].filter(Boolean).join(' · ');
+      actionBtnHtml = `<div style="margin-top:8px"><button type="button" class="btn btn-secondary btn-sm aria-apply-filter" data-risk="${esc(filterAction.risk || 'all')}" data-dept="${esc(filterAction.department || 'all')}">Filter Audit Table: ${esc(label)}</button></div>`;
+    }
+    div.innerHTML = `<div class="chat-avatar">A</div><div class="chat-bubble">${htmlText}${actionBtnHtml}</div>`;
     msgs.appendChild(div);
     msgs.scrollTop = msgs.scrollHeight;
+    chatHistory.push({ role: 'assistant', text: div.innerText });
+
+    div.querySelector('.aria-apply-filter')?.addEventListener('click', btn => {
+      const r = btn.currentTarget.dataset.risk || 'all';
+      const d = btn.currentTarget.dataset.dept || 'all';
+      state.auditRisk = r;
+      state.auditDepartment = d;
+      state.auditPage = 1;
+      const rSel = document.getElementById('auditRiskFilter');
+      const dSel = document.getElementById('auditDeptFilter');
+      if (rSel) rSel.value = r;
+      if (dSel) dSel.value = d;
+      renderAudit();
+      document.getElementById('audit')?.scrollIntoView({ behavior: 'smooth' });
+    });
   }
+
   function addUserMsg(text) {
     if (!msgs) return;
     const div = document.createElement('div');
@@ -544,88 +564,50 @@ document.addEventListener('DOMContentLoaded', () => {
     div.innerHTML = `<div class="chat-bubble">${esc(text)}</div>`;
     msgs.appendChild(div);
     msgs.scrollTop = msgs.scrollHeight;
+    chatHistory.push({ role: 'user', text });
+  }
+
+  function addTyping() {
+    if (!msgs) return null;
+    const div = document.createElement('div');
+    div.className = 'chat-msg chat-bot chat-typing';
+    div.innerHTML = `<div class="chat-avatar">A</div><div class="chat-bubble"><em>Aria is analyzing your ledger...</em></div>`;
+    msgs.appendChild(div);
+    msgs.scrollTop = msgs.scrollHeight;
+    return div;
   }
 
   window.announceCopilotDataset = function(label) {
     if (!state.data || !state.data.summary) return;
     const s = state.data.summary;
     const r = state.data.risk_distribution || {};
-    addBotMsg(`I've finished reviewing <strong>${esc(label || 'your ledger')}</strong> (${fmtInt(s.total_transactions)} claims totaling <strong>${fmtINR(s.total_expenses)}</strong>).<br><br>Here is the quick pulse: <strong>${fmtInt(r.High || 0)} High</strong> and <strong>${fmtInt(r.Critical || 0)} Critical</strong> items need attention, plus <strong>${fmtInt(s.duplicate_transactions || 0)}</strong> duplicate-flagged records. Ask me about any Expense ID, employee, or policy rule!`);
+    addBotMsg(`I've analyzed <strong>${esc(label || 'your dataset')}</strong> (${fmtInt(s.total_transactions)} rows · <strong>${fmtINR(s.total_expenses)}</strong>).<br>• <strong>High / Critical:</strong> ${fmtInt((r.High || 0) + (r.Critical || 0))} claims<br>• <strong>Duplicates:</strong> ${fmtInt(s.duplicate_transactions || 0)} rows<br>Ask me anything—like <em>"Show High risk in Finance"</em>, <em>"Weekend spend"</em>, or any Expense ID!`);
   };
 
-  function generateHumanReply(raw) {
-    const q = raw.trim();
-    const ql = q.toLowerCase();
-    const hasData = state.data && Array.isArray(state.data.transactions) && state.data.transactions.length > 0;
-
-    // 1. Specific Expense ID lookup (e.g., EXP1000 or EXP00042)
-    const idMatch = q.match(/EXP\d+/i);
-    if (idMatch) {
-      if (!hasData) return "Please upload an expense file or click <strong>Demo Record (1,005)</strong> first so I can look up that claim for you.";
-      const targetId = idMatch[0].toUpperCase();
-      const tx = state.data.transactions.find(t => String(t.expense_id).toUpperCase() === targetId);
-      if (!tx) return `I searched all ${fmtInt(state.data.transactions.length)} records, but couldn't find <strong>${esc(targetId)}</strong>. Double-check the ID in the Audit table!`;
-      return `Here's what I found for <strong>${esc(tx.expense_id)}</strong> (${esc(tx.employee_id)} · ${esc(tx.department)}):<br>• <strong>Amount &amp; Category:</strong> ${fmtINR(tx.amount)} for ${esc(tx.category)} at ${esc(tx.vendor)}<br>• <strong>Risk Score:</strong> <strong>${(Number(tx.risk_score)||0).toFixed(1)} / 100</strong> (${esc(tx.risk_level)})<br>• <strong>Detectors:</strong> ${esc(tx.detected_by)}<br>• <strong>Why:</strong> ${esc(tx.risk_explanation || tx.explanation)}`;
+  async function askAriaBackend(question) {
+    const typingEl = addTyping();
+    try {
+      const res = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          question,
+          summary: state.data?.summary || {},
+          transactions: (state.data?.transactions || []).slice(0, 5000),
+          history: chatHistory.slice(-6)
+        })
+      });
+      const data = await res.json();
+      typingEl?.remove();
+      if (!res.ok) throw new Error(data.detail || 'Chat error');
+      addBotMsg(data.reply, data.filter_action);
+    } catch (err) {
+      typingEl?.remove();
+      addBotMsg("I couldn't reach the live server right now—make sure your file is loaded and try again.");
     }
-
-    // 2. Specific Employee ID lookup (e.g., EMP137)
-    const empMatch = q.match(/EMP\d+/i);
-    if (empMatch) {
-      if (!hasData) return "Load a dataset first and I'll pull up that employee's complete expense profile.";
-      const eid = empMatch[0].toUpperCase();
-      const etxs = state.data.transactions.filter(t => String(t.employee_id).toUpperCase() === eid);
-      if (!etxs.length) return `No claims found for <strong>${esc(eid)}</strong> in the active dataset.`;
-      const sum = etxs.reduce((a, b) => a + (Number(b.amount)||0), 0);
-      const maxTx = etxs.slice().sort((a,b) => (Number(b.risk_score)||0) - (Number(a.risk_score)||0))[0];
-      return `<strong>${esc(eid)}</strong> submitted <strong>${fmtInt(etxs.length)}</strong> claims totaling <strong>${fmtINR(sum)}</strong>. Their highest-risk claim is <strong>${esc(maxTx.expense_id)}</strong> (${fmtINR(maxTx.amount)}, score <strong>${(Number(maxTx.risk_score)||0).toFixed(1)}</strong> — ${esc(maxTx.risk_level)}).`;
-    }
-
-    // 3. Policy rules & employee guidance
-    if (ql.includes('policy') || ql.includes('limit') || ql.includes('rule')) {
-      return `Our corporate expense policy checks 5 automatic guardrails so employees know what triggers review:<br>1. <strong>Single Claim Cap:</strong> Claims above <strong>₹50,000</strong><br>2. <strong>Category Caps:</strong> Meals &gt; ₹3,000, Hotels &gt; ₹12,000, Travel &gt; ₹25,000<br>3. <strong>Weekend Spend:</strong> Saturday/Sunday charges &gt; ₹5,000<br>4. <strong>Spending Spike:</strong> &gt; 3× the employee's personal average<br>5. <strong>Department Budget:</strong> Monthly department spend &gt; 110% of budget.`;
-    }
-
-    // 4. Risk formula explanation
-    if (ql.includes('formula') || ql.includes('score') || ql.includes('how')) {
-      return `Every claim gets a transparent <strong>0–100 Risk Score</strong> weighted across four independent signals:<br>• <strong>40% ML Consensus</strong> (K-Means, Isolation Forest, LOF)<br>• <strong>25% Policy Rules</strong> (5 corporate compliance checks)<br>• <strong>20% Duplicate Detection</strong> (exact &amp; 7-day fuzzy matches)<br>• <strong>15% Category IQR</strong> (category-relative outlier fences)<br>Tiers: <strong>Low</strong> (&lt;25), <strong>Medium</strong> (25–49.9), <strong>High</strong> (50–74.9), <strong>Critical</strong> (≥75).`;
-    }
-
-    if (!hasData) {
-      return "Hi! I'm <strong>Aria</strong>, your Corporate Expense Advisor. Drop a <code>.csv</code> or <code>.xlsx</code> file into the workspace—or click <strong>Demo Record (1,005)</strong>—and I'll walk you through flagged claims, duplicates, and policy compliance.";
-    }
-
-    const s = state.data.summary || {};
-    const r = state.data.risk_distribution || {};
-
-    // 5. High risk / flagged transactions
-    if (ql.includes('high') || ql.includes('risk') || ql.includes('flag') || ql.includes('anomal')) {
-      const top = (state.data.transactions || []).filter(t => t.risk_level === 'High' || t.risk_level === 'Critical')
-        .sort((a,b) => (Number(b.risk_score)||0) - (Number(a.risk_score)||0)).slice(0, 3);
-      if (!top.length) return `Good news—there are <strong>0 High or Critical</strong> risk claims in this dataset! Only <strong>${fmtInt(r.Medium || 0)}</strong> Medium-tier items exist.`;
-      return `Out of ${fmtInt(s.total_transactions)} claims, <strong>${fmtInt((r.High||0)+(r.Critical||0))}</strong> are High/Critical:<br>` +
-        top.map(t => `• <strong>${esc(t.expense_id)}</strong> (${esc(t.employee_id)}, ${esc(t.category)}): ${fmtINR(t.amount)} — Score <strong>${(Number(t.risk_score)||0).toFixed(1)}</strong>`).join('<br>') +
-        `<br><br>Tip: Type any ID like <strong>${esc(top[0].expense_id)}</strong> here to see its full math breakdown!`;
-    }
-
-    // 6. Top employee
-    if (ql.includes('employee') || ql.includes('who') || ql.includes('person')) {
-      const topEmp = (state.data.employees || [])[0];
-      if (!topEmp) return "No employee summary is available for this dataset.";
-      return `<strong>${esc(topEmp.employee_id)}</strong> currently has the highest risk profile with a max risk score of <strong>${(Number(topEmp.max_risk)||0).toFixed(1)}</strong> across ${fmtInt(topEmp.transactions)} claims (${fmtINR(topEmp.total_spend)} total spend).`;
-    }
-
-    // 7. Duplicates
-    if (ql.includes('dup') || ql.includes('repeat') || ql.includes('twice')) {
-      const dups = state.data.duplicates || [];
-      if (!dups.length) return "Clean ledger—no exact or fuzzy duplicate payments were found.";
-      return `I detected <strong>${fmtInt(dups.length)} duplicate payment groups</strong> (${fmtInt(s.duplicate_transactions)} total rows). The largest group is <strong>${esc(dups[0].group_id)}</strong> (${fmtInt(dups[0].size)} entries totaling <strong>${fmtINR(dups[0].total_amount)}</strong>). Scroll to the <strong>Duplicates</strong> section to expand each group.`;
-    }
-
-    // 8. Default executive summary
-    return `Here is your executive audit snapshot:<br>• <strong>Total Spend:</strong> ${fmtINR(s.total_expenses)} across ${fmtInt(s.total_transactions)} claims<br>• <strong>Risk Split:</strong> Low ${fmtInt(r.Low||0)}, Medium ${fmtInt(r.Medium||0)}, High ${fmtInt(r.High||0)}, Critical ${fmtInt(r.Critical||0)}<br>• <strong>Potential Exposure:</strong> ${fmtINR(s.potential_exposure)}<br>Ask me about a specific ID (like <code>EXP1000</code>), duplicates, employees, or policy limits!`;
   }
 
-  addBotMsg("Hi there! I'm <strong>Aria</strong>, your Corporate Expense &amp; Audit Advisor. Upload any expense sheet or load the <strong>Demo Record</strong>, and ask me anything about flagged claims, employees, or company policy limits.");
+  addBotMsg("Hi! I'm <strong>Aria</strong>, your AI Corporate Expense Advisor. Load any file (or the <strong>Demo Record</strong>), and ask me to explain flagged claims, break down departments, check weekend spend, or filter the Audit table for you.");
 
   toggleBtn?.addEventListener('click', () => {
     drawer.hidden = !drawer.hidden;
@@ -639,18 +621,17 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!text) return;
     addUserMsg(text);
     input.value = '';
-    setTimeout(() => addBotMsg(generateHumanReply(text)), 180);
+    askAriaBackend(text);
   });
 
   document.querySelectorAll('.copilot-chip').forEach(chip => {
     chip.addEventListener('click', () => {
       const p = chip.dataset.prompt;
       addUserMsg(p);
-      setTimeout(() => addBotMsg(generateHumanReply(p)), 180);
+      askAriaBackend(p);
     });
   });
 });
-
 
 // --- SMB Reviewer Triage (Approve / Request Receipt / Reject) & Accounting-Ready Export
 document.addEventListener('DOMContentLoaded', () => {

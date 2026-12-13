@@ -227,3 +227,163 @@ async def upload(file: UploadFile = File(...), budgets_file: UploadFile | None =
         return _payload(res)
     except Exception as e:
         raise HTTPException(status_code=400, detail=str(e))
+
+
+@app.post("/api/chat")
+async def chat_with_aria(payload: dict):
+    question = str(payload.get("question") or "").strip()
+    summary = payload.get("summary") or {}
+    transactions = payload.get("transactions") or []
+    history = payload.get("history") or []
+    if not question:
+        raise HTTPException(status_code=400, detail="Question is required.")
+
+    df = pd.DataFrame(transactions) if transactions else pd.DataFrame()
+    q_lower = question.lower()
+
+    filter_action = None
+    if any(w in q_lower for w in ("show ", "filter ", "list ", "find ")):
+        action = {}
+        for lvl in ("Critical", "High", "Medium", "Low"):
+            if lvl.lower() in q_lower:
+                action["risk"] = lvl
+        if not df.empty and "department" in df.columns:
+            for dept in df["department"].dropna().unique():
+                if str(dept).lower() in q_lower:
+                    action["department"] = str(dept)
+        if action:
+            filter_action = action
+
+    context_lines = [
+        f"Total transactions: {summary.get('total_transactions', len(df))}",
+        f"Total spend: INR {summary.get('total_expenses', 0):,.2f}",
+        f"Flagged suspicious: {summary.get('suspicious_transactions', 0)}",
+        f"Duplicate rows: {summary.get('duplicate_transactions', 0)}",
+        f"Potential exposure: INR {summary.get('potential_exposure', 0):,.2f}",
+    ]
+    if not df.empty:
+        if "risk_score" in df.columns:
+            top5 = df.sort_values("risk_score", ascending=False).head(5)
+            context_lines.append("Top 5 highest-risk transactions: " + "; ".join(
+                f"{r.get('expense_id')} ({r.get('employee_id')}, {r.get('department')}, {r.get('category')}, INR {float(r.get('amount',0)):,.2f}, score {float(r.get('risk_score',0)):.1f}, {r.get('risk_level')}): {r.get('explanation')}"
+                for _, r in top5.iterrows()
+            ))
+        if "department" in df.columns and "amount" in df.columns:
+            dept_grp = df.groupby("department")["amount"].agg(["count", "sum"]).sort_values("sum", ascending=False).head(5)
+            context_lines.append("Top departments by spend: " + ", ".join(
+                f"{idx}: {int(row['count'])} claims (INR {row['sum']:,.0f})" for idx, row in dept_grp.iterrows()
+            ))
+        if "category" in df.columns and "amount" in df.columns:
+            cat_grp = df.groupby("category")["amount"].agg(["count", "sum"]).sort_values("sum", ascending=False).head(5)
+            context_lines.append("Top categories by spend: " + ", ".join(
+                f"{idx}: {int(row['count'])} claims (INR {row['sum']:,.0f})" for idx, row in cat_grp.iterrows()
+            ))
+
+    import os
+    api_key = os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")
+    if api_key:
+        try:
+            from google import genai
+            client = genai.Client(api_key=api_key)
+            hist_text = "\n".join(f"{m.get('role','user')}: {m.get('text','')}" for m in history[-6:])
+            prompt = (
+                "You are Aria, a sharp, human-like Corporate Expense & Audit Advisor helping an employee or finance reviewer. "
+                "Answer concisely in plain HTML (<br>, <strong>, bullet points •) using ONLY the audit data below. Never invent numbers.\n\n"
+                f"AUDIT DATA:\n" + "\n".join(context_lines) + f"\n\nRECENT CHAT:\n{hist_text}\n\nUSER QUESTION: {question}"
+            )
+            resp = client.models.generate_content(model="gemini-2.5-flash", contents=prompt)
+            if resp and resp.text:
+                return {"reply": resp.text.strip(), "filter_action": filter_action, "source": "gemini"}
+        except Exception:
+            pass
+
+    if df.empty:
+        return {"reply": "Please upload a CSV/Excel expense sheet or click <strong>Demo Record (1,005)</strong> first so I can analyze your transactions.", "filter_action": None, "source": "local"}
+
+    import re
+    id_m = re.search(r"\bEXP\d+\b", question, re.I)
+    if id_m and "expense_id" in df.columns:
+        tid = id_m.group(0).upper()
+        sub = df[df["expense_id"].astype(str).str.upper() == tid]
+        if sub.empty:
+            return {"reply": f"I checked all {len(df):,} rows, but <strong>{tid}</strong> is not in this file.", "filter_action": None, "source": "local"}
+        r = sub.iloc[0]
+        reply = (
+            f"Here is the full audit breakdown for <strong>{tid}</strong>:<br>"
+            f"• <strong>Employee &amp; Dept:</strong> {r.get('employee_id')} ({r.get('department')})<br>"
+            f"• <strong>Expense:</strong> ₹{float(r.get('amount',0)):,.2f} — {r.get('category')} at {r.get('vendor')} ({r.get('expense_date')})<br>"
+            f"• <strong>Risk Score:</strong> <strong>{float(r.get('risk_score',0)):.1f} / 100</strong> ({r.get('risk_level')})<br>"
+            f"• <strong>Detectors &amp; Rules:</strong> {r.get('detected_by')} · {r.get('rules_reasons')}<br>"
+            f"• <strong>Audit Note:</strong> {r.get('explanation')}"
+        )
+        return {"reply": reply, "filter_action": None, "source": "local"}
+
+    emp_m = re.search(r"\bEMP\d+\b", question, re.I)
+    if emp_m and "employee_id" in df.columns:
+        eid = emp_m.group(0).upper()
+        sub = df[df["employee_id"].astype(str).str.upper() == eid]
+        if sub.empty:
+            return {"reply": f"No expenses found for <strong>{eid}</strong>.", "filter_action": None, "source": "local"}
+        top_r = sub.sort_values("risk_score", ascending=False).iloc[0]
+        flagged_cnt = int((sub["risk_level"].isin(["High", "Critical"])).sum()) if "risk_level" in sub.columns else 0
+        reply = (
+            f"<strong>{eid}</strong> has <strong>{len(sub)}</strong> claims totaling <strong>₹{sub['amount'].sum():,.2f}</strong> "
+            f"(avg ₹{sub['amount'].mean():,.2f}).<br>"
+            f"• <strong>High/Critical Flags:</strong> {flagged_cnt}<br>"
+            f"• <strong>Highest-Risk Claim:</strong> {top_r.get('expense_id')} (₹{float(top_r.get('amount',0)):,.2f}, score {float(top_r.get('risk_score',0)):.1f} — {top_r.get('risk_level')})"
+        )
+        return {"reply": reply, "filter_action": None, "source": "local"}
+
+    if "weekend" in q_lower and "expense_date" in df.columns:
+        dt = pd.to_datetime(df["expense_date"], errors="coerce")
+        wk = df[dt.dt.dayofweek.isin([5, 6])]
+        reply = f"I found <strong>{len(wk):,} weekend transactions</strong> totaling <strong>₹{wk['amount'].sum():,.2f}</strong> across the dataset."
+        if not wk.empty and "department" in wk.columns:
+            top_d = wk.groupby("department")["amount"].sum().idxmax()
+            reply += f" <strong>{top_d}</strong> accounts for the highest weekend spend."
+        return {"reply": reply, "filter_action": filter_action, "source": "local"}
+
+    if "department" in q_lower or "dept" in q_lower:
+        grp = df.groupby("department").agg(claims=("amount", "count"), spend=("amount", "sum"), avg_risk=("risk_score", "mean")).sort_values("spend", ascending=False)
+        lines = [f"• <strong>{d}:</strong> {int(r.claims):,} claims · ₹{r.spend:,.0f} (avg risk {r.avg_risk:.1f})" for d, r in grp.head(5).iterrows()]
+        return {"reply": "<strong>Department Spend &amp; Risk Breakdown:</strong><br>" + "<br>".join(lines), "filter_action": filter_action, "source": "local"}
+
+    if "category" in q_lower or "categories" in q_lower or "meals" in q_lower or "travel" in q_lower:
+        grp = df.groupby("category").agg(claims=("amount", "count"), spend=("amount", "sum")).sort_values("spend", ascending=False)
+        lines = [f"• <strong>{c}:</strong> {int(r.claims):,} claims · ₹{r.spend:,.0f}" for c, r in grp.head(5).iterrows()]
+        return {"reply": "<strong>Top Expense Categories:</strong><br>" + "<br>".join(lines), "filter_action": filter_action, "source": "local"}
+
+    if any(w in q_lower for w in ("high", "critical", "risk", "flag", "anomal", "suspicious")):
+        hc = df[df["risk_level"].isin(["High", "Critical"])].sort_values("risk_score", ascending=False)
+        if hc.empty:
+            return {"reply": "Great news—there are <strong>0 High or Critical</strong> risk transactions in this dataset.", "filter_action": filter_action, "source": "local"}
+        lines = [
+            f"• <strong>{r.expense_id}</strong> ({r.employee_id}, {r.department}, {r.category}): ₹{float(r.amount):,.2f} — Score <strong>{float(r.risk_score):.1f}</strong> ({r.risk_level})"
+            for _, r in hc.head(4).iterrows()
+        ]
+        return {"reply": f"Found <strong>{len(hc):,} High/Critical</strong> claims. Here are the top ones:<br>" + "<br>".join(lines), "filter_action": filter_action or {"risk": "High"}, "source": "local"}
+
+    if "employee" in q_lower or "who" in q_lower:
+        grp = df.groupby("employee_id").agg(claims=("amount", "count"), spend=("amount", "sum"), max_risk=("risk_score", "max")).sort_values("max_risk", ascending=False)
+        lines = [f"• <strong>{e}:</strong> max score <strong>{r.max_risk:.1f}</strong> ({int(r.claims)} claims, ₹{r.spend:,.0f})" for e, r in grp.head(4).iterrows()]
+        return {"reply": "<strong>Employees Ranked by Peak Risk Score:</strong><br>" + "<br>".join(lines), "filter_action": filter_action, "source": "local"}
+
+    if "dup" in q_lower:
+        dups = df[df.get("fuzzy_duplicate", False) == True] if "fuzzy_duplicate" in df.columns else pd.DataFrame()
+        return {"reply": f"There are <strong>{len(dups):,} duplicate-flagged transactions</strong> totaling <strong>₹{dups['amount'].sum() if not dups.empty else 0:,.2f}</strong>.", "filter_action": filter_action, "source": "local"}
+
+    if "policy" in q_lower or "limit" in q_lower or "rule" in q_lower:
+        return {"reply": "<strong>Active Corporate Policy Guardrails:</strong><br>• Single Claim Limit (customizable before upload, default ₹50,000)<br>• Weekend Spend Flag (Saturday/Sunday transactions)<br>• Employee Frequency Spike (&gt;3σ above peer average)<br>• Repeated Vendor + Exact Amount Check<br>• Department Monthly Budget Overrun Check", "filter_action": None, "source": "local"}
+
+    hc_cnt = int(df["risk_level"].isin(["High", "Critical"]).sum()) if "risk_level" in df.columns else 0
+    return {
+        "reply": (
+            f"<strong>Audit Snapshot ({len(df):,} transactions):</strong><br>"
+            f"• <strong>Total Spend:</strong> ₹{df['amount'].sum():,.2f}<br>"
+            f"• <strong>High / Critical Claims:</strong> {hc_cnt:,}<br>"
+            f"• <strong>Potential Exposure:</strong> ₹{summary.get('potential_exposure', 0):,.2f}<br>"
+            f"Ask me things like <em>"Show High risk in Sales"</em>, <em>"Check weekend spend"</em>, <em>"Department breakdown"</em>, or any ID like <code>EXP0001</code>."
+        ),
+        "filter_action": filter_action,
+        "source": "local",
+    }
