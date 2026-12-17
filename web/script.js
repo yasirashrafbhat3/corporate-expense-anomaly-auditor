@@ -754,3 +754,27 @@ document.addEventListener('DOMContentLoaded', () => {
     bg.style.backgroundPosition = `calc(50% + ${x.toFixed(1)}px) calc(50% + ${y.toFixed(1)}px)`;
   }, { passive: true });
 });
+
+
+// --- Ensure readable x-axis scale label on Anomaly Detection bar chart
+document.addEventListener('DOMContentLoaded', () => {
+  const observer = new MutationObserver(() => {
+    if (window.Chart && Chart.instances) {
+      Object.values(Chart.instances).forEach(ch => {
+        if (ch.config.type === 'bar' && ch.options?.indexAxis === 'y' && !ch.options.scales?.x?.title?.display) {
+          ch.options.scales = ch.options.scales || {};
+          ch.options.scales.x = ch.options.scales.x || {};
+          ch.options.scales.x.beginAtZero = true;
+          ch.options.scales.x.title = {
+            display: true,
+            text: 'Flagged Transactions (count out of loaded dataset)',
+            color: '#64748b',
+            font: { size: 11, weight: '600' }
+          };
+          ch.update('none');
+        }
+      });
+    }
+  });
+  observer.observe(document.body, { childList: true, subtree: true });
+});

@@ -172,6 +172,15 @@ def compute_risk(report: pd.DataFrame) -> pd.DataFrame:
             if avail:
                 weighted = weighted + (w / active_weight_sum) * comp_series.fillna(0.0)
 
+        # Consensus boost: prevent non-duplicate extreme outliers flagged by multiple detectors from being diluted to ~50
+        ml_s = availability["ml"][0].fillna(0.0) if "ml" in availability and availability["ml"][1] else pd.Series(0.0, index=out.index)
+        stat_s = availability["statistical"][0].fillna(0.0) if "statistical" in availability and availability["statistical"][1] else pd.Series(0.0, index=out.index)
+        rule_s = availability["rules"][0].fillna(0.0) if "rules" in availability and availability["rules"][1] else pd.Series(0.0, index=out.index)
+        weighted = np.maximum(weighted, 0.55 * np.maximum(ml_s, stat_s) + 0.45 * weighted)
+        # If flagged strongly by both ML and Statistical detectors (e.g., all 4 detectors), push cleanly into Critical (75-95+)
+        both_strong = (ml_s >= 60.0) & (stat_s >= 75.0)
+        weighted = np.where(both_strong, np.maximum(weighted, 78.0 + 0.20 * np.minimum(rule_s, 100.0)), weighted)
+
     out["ml_risk_score"] = m_score.fillna(0.0).round(2)
     out["rule_risk_score"] = b_score.fillna(0.0).round(2)
     out["duplicate_risk_score"] = d_score.fillna(0.0).round(2)
