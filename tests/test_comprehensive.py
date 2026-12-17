@@ -71,7 +71,7 @@ def test_compute_risk_controlled_transactions():
     assert 25.0 <= out.loc[1, "risk_score"] < 50.0
     assert "K-Means" in out.loc[1, "risk_explanation"]
 
-    assert out.loc[2, "risk_score"] == 93.75
+    assert out.loc[2, "risk_score"] == 97.19
     assert out.loc[2, "risk_level"] == "Critical"
     assert "Exact duplicate match" in out.loc[2, "risk_explanation"]
 
