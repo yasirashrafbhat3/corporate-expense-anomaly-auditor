@@ -287,7 +287,7 @@ async def chat_with_aria(payload: dict):
             client = genai.Client(api_key=api_key)
             hist_text = "\n".join(f"{m.get('role','user')}: {m.get('text','')}" for m in history[-6:])
             prompt = (
-                "You are Aria, a sharp, human-like Corporate Expense & Audit Advisor helping an employee or finance reviewer. "
+                "You are Yasir, a sharp, human-like Corporate Expense & Audit Advisor helping an employee or finance reviewer. "
                 "Answer concisely in plain HTML (<br>, <strong>, bullet points •) using ONLY the audit data below. Never invent numbers.\n\n"
                 f"AUDIT DATA:\n" + "\n".join(context_lines) + f"\n\nRECENT CHAT:\n{hist_text}\n\nUSER QUESTION: {question}"
             )
@@ -300,7 +300,7 @@ async def chat_with_aria(payload: dict):
     if any(g == q_lower.rstrip("!?., ") or q_lower.startswith(g + " ") for g in ("hi", "hello", "hey", "yo", "sup", "hola", "namaste")):
         status_note = f"Right now I have <strong>{len(df):,} transactions</strong> loaded and ready." if not df.empty else "Upload a CSV/Excel expense file or click <strong>Demo Record (1,005)</strong> whenever you're ready."
         return {
-            "reply": f"Hey! 👋 I'm <strong>Aria</strong>, your Corporate Expense &amp; Policy Advisor. {status_note} Ask me anything about flagged claims, departments, weekend spend, duplicates, or specific IDs like <code>EXP0001</code>.",
+            "reply": f"Hey! 👋 I'm <strong>Yasir</strong>, your Corporate Expense &amp; Policy Advisor. {status_note} Ask me anything about flagged claims, departments, weekend spend, duplicates, or specific IDs like <code>EXP0001</code>.",
             "filter_action": None,
             "source": "local",
         }

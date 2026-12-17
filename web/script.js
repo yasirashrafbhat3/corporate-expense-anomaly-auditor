@@ -504,7 +504,7 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 
-// --- Audit Ledger Pagination Bindings & Full AI Aria Audit Copilot
+// --- Audit Ledger Pagination Bindings & Full AI Yasir Audit Copilot
 document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('auditFirst')?.addEventListener('click', () => { state.auditPage = 1; renderAudit(); });
   document.getElementById('auditPrev')?.addEventListener('click', () => { if (state.auditPage > 1) { state.auditPage--; renderAudit(); } });
@@ -537,7 +537,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const label = [filterAction.department, filterAction.risk ? `${filterAction.risk} Risk` : ''].filter(Boolean).join(' · ');
       actionBtnHtml = `<div style="margin-top:8px"><button type="button" class="btn btn-secondary btn-sm aria-apply-filter" data-risk="${esc(filterAction.risk || 'all')}" data-dept="${esc(filterAction.department || 'all')}">Filter Audit Table: ${esc(label)}</button></div>`;
     }
-    div.innerHTML = `<div class="chat-avatar">A</div><div class="chat-bubble">${htmlText}${actionBtnHtml}</div>`;
+    div.innerHTML = `<div class="chat-avatar">Y</div><div class="chat-bubble">${htmlText}${actionBtnHtml}</div>`;
     msgs.appendChild(div);
     msgs.scrollTop = msgs.scrollHeight;
     chatHistory.push({ role: 'assistant', text: div.innerText });
@@ -571,7 +571,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!msgs) return null;
     const div = document.createElement('div');
     div.className = 'chat-msg chat-bot chat-typing';
-    div.innerHTML = `<div class="chat-avatar">A</div><div class="chat-bubble"><em>Aria is analyzing your ledger...</em></div>`;
+    div.innerHTML = `<div class="chat-avatar">Y</div><div class="chat-bubble"><em>Yasir is analyzing your ledger...</em></div>`;
     msgs.appendChild(div);
     msgs.scrollTop = msgs.scrollHeight;
     return div;
@@ -584,7 +584,7 @@ document.addEventListener('DOMContentLoaded', () => {
     addBotMsg(`I've analyzed <strong>${esc(label || 'your dataset')}</strong> (${fmtInt(s.total_transactions)} rows · <strong>${fmtINR(s.total_expenses)}</strong>).<br>• <strong>High / Critical:</strong> ${fmtInt((r.High || 0) + (r.Critical || 0))} claims<br>• <strong>Duplicates:</strong> ${fmtInt(s.duplicate_transactions || 0)} rows<br>Ask me anything—like <em>"Show High risk in Finance"</em>, <em>"Weekend spend"</em>, or any Expense ID!`);
   };
 
-  async function askAriaBackend(question) {
+  async function askYasirBackend(question) {
     const typingEl = addTyping();
     try {
       const chatUrl = (typeof API !== 'undefined' && API.baseUrl) ? `${API.baseUrl}/api/chat` : '/api/chat';
@@ -608,7 +608,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  addBotMsg("Hi! I'm <strong>Aria</strong>, your AI Corporate Expense Advisor. Load any file (or the <strong>Demo Record</strong>), and ask me to explain flagged claims, break down departments, check weekend spend, or filter the Audit table for you.");
+  addBotMsg("Hi! I'm <strong>Yasir</strong>, your AI Corporate Expense Advisor. Load any file (or the <strong>Demo Record</strong>), and ask me to explain flagged claims, break down departments, check weekend spend, or filter the Audit table for you.");
 
   toggleBtn?.addEventListener('click', () => {
     drawer.hidden = !drawer.hidden;
@@ -622,14 +622,14 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!text) return;
     addUserMsg(text);
     input.value = '';
-    askAriaBackend(text);
+    askYasirBackend(text);
   });
 
   document.querySelectorAll('.copilot-chip').forEach(chip => {
     chip.addEventListener('click', () => {
       const p = chip.dataset.prompt;
       addUserMsg(p);
-      askAriaBackend(p);
+      askYasirBackend(p);
     });
   });
 });
