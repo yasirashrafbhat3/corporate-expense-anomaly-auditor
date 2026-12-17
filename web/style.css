@@ -323,3 +323,42 @@ body.is-landing .scroll-progress-bar{display:none}
 #corporate3dScene canvas{display:block;width:100%!important;height:100%!important}
 .main-wrapper,.dashboard-container,.section-block{background:transparent!important}
 .card,.kpi-card,.table-card,.chart-card,.topbar{background:rgba(255,255,255,.86)!important;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.78)!important;box-shadow:0 12px 32px rgba(15,23,42,.06)!important}
+
+
+/* Real Corporate Office Interior Background (Clean Executive FinTech Style) */
+.corporate-office-bg{
+  position:fixed;
+  inset:-18px;
+  z-index:0;
+  pointer-events:none;
+  background-color:#e2e8f0;
+  background-image:url('https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=1920&q=85');
+  background-size:cover;
+  background-position:50% 50%;
+  background-repeat:no-repeat;
+  filter:brightness(0.96) saturate(0.92);
+  transition:background-position 0.35s ease-out;
+}
+.office-vignette{
+  position:absolute;
+  inset:0;
+  background:linear-gradient(135deg,rgba(241,245,249,0.72) 0%,rgba(226,232,240,0.58) 50%,rgba(15,23,42,0.22) 100%);
+  backdrop-filter:blur(2px);
+  -webkit-backdrop-filter:blur(2px);
+}
+#corporate3dScene{display:none!important}
+.main-wrapper,.dashboard-container,.section-block,.landing-hero{background:transparent!important}
+.landing-card{
+  background:rgba(255,255,255,0.92)!important;
+  backdrop-filter:blur(18px);
+  -webkit-backdrop-filter:blur(18px);
+  border:1px solid rgba(255,255,255,0.95)!important;
+  box-shadow:0 24px 60px rgba(15,23,42,0.16)!important;
+}
+.card,.kpi-card,.table-card,.chart-card,.topbar{
+  background:rgba(255,255,255,0.90)!important;
+  backdrop-filter:blur(16px);
+  -webkit-backdrop-filter:blur(16px);
+  border:1px solid rgba(255,255,255,0.88)!important;
+  box-shadow:0 10px 30px rgba(15,23,42,0.08)!important;
+}
