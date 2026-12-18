@@ -948,3 +948,57 @@ document.addEventListener('DOMContentLoaded', () => {
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
 })();
+
+
+// --- CLOCKWORK ENGINE OVERLAY ---
+(function () {
+  function upgradeClockworkGearEngine() {
+    const card = document.querySelector('#auditEngineOverlay .engine-card');
+    if (!card || card.dataset.clockwork) return;
+    card.dataset.clockwork = '1';
+    const title = card.querySelector('.engine-title');
+    const sub = card.querySelector('.engine-sub');
+    const bar = card.querySelector('.engine-bar');
+    card.innerHTML = `
+      <svg viewBox="0 0 220 156" width="210" height="148" style="margin:0 auto 8px;display:block;" aria-label="Clockwork Audit Engine">
+        <defs>
+          <radialGradient id="brassRing" cx="40%" cy="35%" r="70%">
+            <stop offset="0%" stop-color="#f0d399"/>
+            <stop offset="55%" stop-color="#b88a4a"/>
+            <stop offset="100%" stop-color="#6b4a24"/>
+          </radialGradient>
+          <radialGradient id="bronzeRing" cx="40%" cy="35%" r="70%">
+            <stop offset="0%" stop-color="#d7b07c"/>
+            <stop offset="60%" stop-color="#8c6239"/>
+            <stop offset="100%" stop-color="#4e351c"/>
+          </radialGradient>
+        </defs>
+        <g class="cw-gear-1">
+          <circle cx="90" cy="78" r="46" fill="none" stroke="url(#brassRing)" stroke-width="10" stroke-dasharray="11 6"/>
+          <circle cx="90" cy="78" r="36" fill="none" stroke="url(#brassRing)" stroke-width="5"/>
+          <circle cx="90" cy="78" r="14" fill="#1f1d1b" stroke="#e5c185" stroke-width="4"/>
+          <line x1="90" y1="42" x2="90" y2="114" stroke="url(#brassRing)" stroke-width="4"/>
+          <line x1="54" y1="78" x2="126" y2="78" stroke="url(#brassRing)" stroke-width="4"/>
+          <circle cx="90" cy="78" r="5" fill="#f0d399"/>
+        </g>
+        <g class="cw-gear-2">
+          <circle cx="152" cy="54" r="24" fill="none" stroke="url(#bronzeRing)" stroke-width="8" stroke-dasharray="8 5"/>
+          <circle cx="152" cy="54" r="17" fill="#1f1d1b" stroke="#d7b07c" stroke-width="3"/>
+          <line x1="152" y1="37" x2="152" y2="71" stroke="#b88a4a" stroke-width="3"/>
+          <line x1="135" y1="54" x2="169" y2="54" stroke="#b88a4a" stroke-width="3"/>
+          <circle cx="152" cy="54" r="4" fill="#f0d399"/>
+        </g>
+        <g class="cw-gear-3">
+          <circle cx="146" cy="116" r="22" fill="none" stroke="#9ca3af" stroke-width="7" stroke-dasharray="7 5"/>
+          <circle cx="146" cy="116" r="14" fill="#1f1d1b" stroke="#cbd5e1" stroke-width="2.5"/>
+          <circle cx="146" cy="116" r="4.5" fill="#e2e8f0"/>
+        </g>
+      </svg>
+    `;
+    if (title) card.appendChild(title);
+    if (sub) card.appendChild(sub);
+    if (bar) card.appendChild(bar);
+  }
+  document.addEventListener('DOMContentLoaded', upgradeClockworkGearEngine);
+  new MutationObserver(upgradeClockworkGearEngine).observe(document.body, { childList: true, subtree: true });
+})();
