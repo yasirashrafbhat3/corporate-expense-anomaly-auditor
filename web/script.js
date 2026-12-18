@@ -1002,3 +1002,22 @@ document.addEventListener('DOMContentLoaded', () => {
   document.addEventListener('DOMContentLoaded', upgradeClockworkGearEngine);
   new MutationObserver(upgradeClockworkGearEngine).observe(document.body, { childList: true, subtree: true });
 })();
+
+
+
+// --- Hide Empty Budget vs Actual & Variance Ledger ---
+(function () {
+  function hideEmptyBudget() {
+    document.querySelectorAll('h1, h2, h3, h4, section, div').forEach(el => {
+      const txt = (el.textContent || '').trim();
+      if (el.tagName.match(/^H[1-4]$/) && (txt === 'Budget vs Actual' || txt === 'Variance Ledger')) {
+        const container = el.closest('section') || el.parentElement;
+        if (container && container.textContent.length < 1500) {
+          container.style.display = 'none';
+        }
+      }
+    });
+  }
+  document.addEventListener('DOMContentLoaded', hideEmptyBudget);
+  new MutationObserver(hideEmptyBudget).observe(document.body, { childList: true, subtree: true });
+})();
