@@ -832,23 +832,28 @@ document.addEventListener('DOMContentLoaded', () => {
 })();
 
 
-// --- Executive Utility Dock: Apple-Style Analog Clock, Calendar & Resizable AI Calculator ---
+// --- Executive Utility Dock: Top-Right Vertical Icons, Minimal Graph Square & Multi-Cursor Upload Engine ---
 (function () {
-  function initDock() {
+  function initFinalPolish() {
+    // Cleanup old injected elements
     document.getElementById('utilityDockBar')?.remove();
     document.getElementById('utilCalendarPopup')?.remove();
     document.getElementById('utilCalcPopup')?.remove();
+    document.getElementById('dsSidebarPanel')?.remove();
+    document.getElementById('sidebarOverviewMap')?.remove();
+    document.getElementById('auditEngineOverlay')?.remove();
 
     const now = new Date();
     const monthShort = now.toLocaleString('en-US', { month: 'short' }).toUpperCase();
     const dayNum = now.getDate();
 
+    // 1. Top-Right Vertical Apple-Style Icon Dock
     const bar = document.createElement('div');
     bar.id = 'utilityDockBar';
     bar.className = 'utility-dock-bar';
     bar.innerHTML = `
-      <button type="button" class="apple-icon-btn" id="utilClockBtn" title="Live Analog Clock (IST)" style="background:#0f172a;">
-        <svg viewBox="0 0 100 100" width="38" height="38" aria-label="Live Clock">
+      <button type="button" class="apple-icon-btn" id="utilClockBtn" title="Live Analog Clock" style="background:#0f172a;">
+        <svg viewBox="0 0 100 100" width="34" height="34" aria-label="Clock">
           <circle cx="50" cy="50" r="46" fill="#0f172a" stroke="#334155" stroke-width="3"/>
           <circle cx="50" cy="50" r="41" fill="#ffffff"/>
           <line x1="50" y1="13" x2="50" y2="19" stroke="#0f172a" stroke-width="3" stroke-linecap="round"/>
@@ -876,21 +881,15 @@ document.addEventListener('DOMContentLoaded', () => {
     `;
     document.body.appendChild(bar);
 
-    // Live Analog Clock Rotation
-    function updateAnalogClock() {
+    const updateClock = () => {
       const d = new Date();
-      const s = d.getSeconds();
-      const m = d.getMinutes() + s / 60;
-      const h = (d.getHours() % 12) + m / 60;
-      const hEl = document.getElementById('clockHour');
-      const mEl = document.getElementById('clockMin');
-      const sEl = document.getElementById('clockSec');
-      if (hEl) hEl.setAttribute('transform', `rotate(${h * 30} 50 50)`);
-      if (mEl) mEl.setAttribute('transform', `rotate(${m * 6} 50 50)`);
-      if (sEl) sEl.setAttribute('transform', `rotate(${s * 6} 50 50)`);
-    }
-    updateAnalogClock();
-    setInterval(updateAnalogClock, 1000);
+      const s = d.getSeconds(), m = d.getMinutes() + s / 60, h = (d.getHours() % 12) + m / 60;
+      document.getElementById('clockHour')?.setAttribute('transform', `rotate(${h * 30} 50 50)`);
+      document.getElementById('clockMin')?.setAttribute('transform', `rotate(${m * 6} 50 50)`);
+      document.getElementById('clockSec')?.setAttribute('transform', `rotate(${s * 6} 50 50)`);
+    };
+    updateClock();
+    setInterval(updateClock, 1000);
 
     // Calendar Popup
     const calPop = document.createElement('div');
@@ -898,20 +897,16 @@ document.addEventListener('DOMContentLoaded', () => {
     calPop.className = 'util-popup';
     document.body.appendChild(calPop);
 
-    function renderCal() {
-      const d = new Date();
-      const y = d.getFullYear(), mo = d.getMonth();
+    const renderCal = () => {
+      const d = new Date(), y = d.getFullYear(), mo = d.getMonth();
       const title = d.toLocaleString('en-IN', { month: 'long', year: 'numeric' });
-      const first = new Date(y, mo, 1).getDay();
-      const total = new Date(y, mo + 1, 0).getDate();
+      const first = new Date(y, mo, 1).getDay(), total = new Date(y, mo + 1, 0).getDate();
       let cells = ['Su','Mo','Tu','We','Th','Fr','Sa'].map(x => `<div class="cal-day-name">${x}</div>`).join('');
       for (let i = 0; i < first; i++) cells += `<div class="cal-cell"></div>`;
-      for (let i = 1; i <= total; i++) {
-        cells += `<div class="cal-cell${i === d.getDate() ? ' today' : ''}">${i}</div>`;
-      }
+      for (let i = 1; i <= total; i++) cells += `<div class="cal-cell${i === d.getDate() ? ' today' : ''}">${i}</div>`;
       calPop.innerHTML = `<div class="cal-header"><span>${title}</span><button type="button" class="calc-close" style="color:#475569" id="closeCalBtn">×</button></div><div class="cal-grid">${cells}</div>`;
       calPop.querySelector('#closeCalBtn').onclick = () => calPop.classList.remove('open');
-    }
+    };
 
     // Resizable Rectangular AI Calculator Popup
     const calcPop = document.createElement('div');
@@ -923,7 +918,7 @@ document.addEventListener('DOMContentLoaded', () => {
         <button type="button" class="calc-close" id="closeCalcBtn">×</button>
       </div>
       <div class="calc-body">
-        <input type="text" class="calc-display" id="calcDisplay" placeholder="0" aria-label="Display"/>
+        <input type="text" class="calc-display" id="calcDisplay" placeholder="0"/>
         <div class="calc-ai-row">
           <input type="text" class="calc-ai-input" id="calcAiInput" placeholder="e.g. 18% of 50000 or sum 48000 47500"/>
           <button type="button" class="calc-ai-btn" id="calcAiRun">Ask</button>
@@ -949,34 +944,26 @@ document.addEventListener('DOMContentLoaded', () => {
           <button type="button" class="calc-key" data-k=".">.</button>
           <button type="button" class="calc-key eq" data-k="=">=</button>
         </div>
-        <div class="calc-resize-hint">Drag bottom-right corner to resize rectangle ↘</div>
+        <div class="calc-resize-hint">Drag bottom-right corner to resize ↘</div>
       </div>
     `;
     document.body.appendChild(calcPop);
 
     document.getElementById('utilCalBtn').onclick = () => {
-      renderCal();
-      calPop.classList.toggle('open');
-      calcPop.classList.remove('open');
+      renderCal(); calPop.classList.toggle('open'); calcPop.classList.remove('open');
     };
     document.getElementById('utilCalcBtn').onclick = () => {
-      calcPop.classList.toggle('open');
-      calPop.classList.remove('open');
+      calcPop.classList.toggle('open'); calPop.classList.remove('open');
     };
     document.getElementById('closeCalcBtn').onclick = () => calcPop.classList.remove('open');
 
-    // Draggable handle
+    // Drag calculator
     const handle = document.getElementById('calcDragHandle');
     let drag = false, dx = 0, dy = 0;
     handle.addEventListener('mousedown', e => {
-      drag = true;
-      const r = calcPop.getBoundingClientRect();
-      dx = e.clientX - r.left;
-      dy = e.clientY - r.top;
-      calcPop.style.transform = 'none';
-      calcPop.style.bottom = 'auto';
-      calcPop.style.left = `${r.left}px`;
-      calcPop.style.top = `${r.top}px`;
+      drag = true; const r = calcPop.getBoundingClientRect();
+      dx = e.clientX - r.left; dy = e.clientY - r.top;
+      calcPop.style.right = 'auto'; calcPop.style.left = `${r.left}px`; calcPop.style.top = `${r.top}px`;
     });
     document.addEventListener('mousemove', e => {
       if (!drag) return;
@@ -989,10 +976,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const evalSafe = expr => {
       const c = expr.replace(/[^0-9+\-*/().%\s]/g, '').replace(/(\d+)%/g, '($1/100)');
       if (!c.trim()) return '';
-      try {
-        const res = Function('"use strict";return (' + c + ')')();
-        return Number.isFinite(res) ? Number(res.toFixed(4)).toString() : 'Error';
-      } catch { return 'Error'; }
+      try { const res = Function('"use strict";return (' + c + ')')(); return Number.isFinite(res) ? Number(res.toFixed(4)).toString() : 'Error'; }
+      catch { return 'Error'; }
     };
     calcPop.querySelectorAll('.calc-key').forEach(b => {
       b.onclick = () => {
@@ -1020,29 +1005,82 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('calcAiRun').onclick = runAi;
     document.getElementById('calcAiInput').onkeydown = e => { if (e.key === 'Enter') runAi(); };
 
-    // Upgrade left sidebar with Data Science Pipeline Card
-    const injectDsPanel = () => {
+    // 2. Single Minimal Graph Square on Left Sidebar (Nothing Else)
+    const ensureGraphSquare = () => {
       const sb = document.querySelector('aside, .sidebar, nav.side-nav');
-      if (sb && !document.getElementById('dsSidebarPanel')) {
-        const el = document.createElement('div');
-        el.id = 'dsSidebarPanel';
-        el.className = 'ds-sidebar-panel';
-        el.innerHTML = `
-          <div class="ds-sidebar-title">Data Science Pipeline</div>
-          <div class="ds-stage"><b>1. Ingestion</b><span>ETL / Schema</span></div>
-          <div class="ds-stage"><b>2. Cleaning</b><span>Quarantine</span></div>
-          <div class="ds-stage"><b>3. ML Models</b><span>KM · IF · LOF</span></div>
-          <div class="ds-stage"><b>4. Statistics</b><span>Category IQR</span></div>
-          <div class="ds-stage"><b>5. Consensus</b><span>0–100 Risk</span></div>
-          <div class="ds-stage"><b>6. Copilot</b><span>Yasir AI</span></div>
+      if (sb && !document.getElementById('miniGraphSquare')) {
+        const sq = document.createElement('div');
+        sq.id = 'miniGraphSquare';
+        sq.className = 'mini-graph-square';
+        sq.title = 'Analytics Overview';
+        sq.innerHTML = `
+          <svg viewBox="0 0 100 100" width="100%" height="100%" aria-label="Mini Graph">
+            <rect x="8" y="8" width="84" height="84" rx="10" fill="none" stroke="rgba(148,163,184,0.2)" stroke-width="1.5"/>
+            <polyline points="14,72 32,56 48,62 66,34 86,22" fill="none" stroke="#14b8a6" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="32" cy="56" r="3.5" fill="#0f172a"/>
+            <circle cx="66" cy="34" r="3.5" fill="#0f172a"/>
+            <circle cx="86" cy="22" r="4.5" fill="#ef4444"/>
+          </svg>
         `;
-        sb.appendChild(el);
+        sb.appendChild(sq);
       }
     };
-    injectDsPanel();
-    new MutationObserver(injectDsPanel).observe(document.body, { childList: true, subtree: true });
+    ensureGraphSquare();
+    new MutationObserver(ensureGraphSquare).observe(document.body, { childList: true, subtree: true });
+
+    // 3. Trendy Multi-Cursor Live Audit Engine Overlay on File Upload / Audit Fetch
+    const overlay = document.createElement('div');
+    overlay.id = 'auditEngineOverlay';
+    overlay.innerHTML = `
+      <div class="engine-card">
+        <span class="mc-badge mc-1">↗ AI Ensemble</span>
+        <span class="mc-badge mc-2">↗ IQR Engine</span>
+        <span class="mc-badge mc-3">↗ Risk Scorer</span>
+        <div class="engine-ring"></div>
+        <div class="engine-title">Running Audit Engine…</div>
+        <div class="engine-sub" id="engineStepText">Scanning schema &amp; cleaning rows</div>
+        <div class="engine-bar"><div class="engine-bar-fill"></div></div>
+      </div>
+    `;
+    document.body.appendChild(overlay);
+
+    const steps = [
+      'Scanning schema & cleaning rows',
+      'Running K-Means, Isolation Forest & LOF',
+      'Checking Category-wise IQR & duplicates',
+      'Calibrating 0–100 risk consensus scores'
+    ];
+    let stepTimer = null;
+    const showEngine = () => {
+      let idx = 0;
+      const lbl = document.getElementById('engineStepText');
+      if (lbl) lbl.textContent = steps[0];
+      overlay.classList.add('active');
+      clearInterval(stepTimer);
+      stepTimer = setInterval(() => {
+        idx = (idx + 1) % steps.length;
+        if (lbl) lbl.textContent = steps[idx];
+      }, 900);
+    };
+    const hideEngine = () => {
+      clearInterval(stepTimer);
+      overlay.classList.remove('active');
+    };
+
+    // Hook fetch automatically for /api/upload and /api/audit
+    if (!window.__engineFetchHooked) {
+      window.__engineFetchHooked = true;
+      const origFetch = window.fetch.bind(window);
+      window.fetch = async (...args) => {
+        const url = String(args[0] || '');
+        const isAudit = url.includes('/api/upload') || url.includes('/api/audit');
+        if (isAudit) showEngine();
+        try { return await origFetch(...args); }
+        finally { if (isAudit) setTimeout(hideEngine, 250); }
+      };
+    }
   }
 
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initDock);
-  else initDock();
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initFinalPolish);
+  else initFinalPolish();
 })();
