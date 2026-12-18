@@ -778,3 +778,55 @@ document.addEventListener('DOMContentLoaded', () => {
   });
   observer.observe(document.body, { childList: true, subtree: true });
 });
+
+
+// --- Examiner-Friendly Risk Scale Guide & Left Sidebar Overview Map ---
+(function () {
+  function injectExaminerGuides() {
+    // A. Inject Risk Scale & Method Guide above charts if not present
+    const mainArea = document.querySelector('main') || document.querySelector('.dashboard-content') || document.querySelector('#dashboard');
+    if (mainArea && !document.getElementById('scaleGuideCard')) {
+      const card = document.createElement('div');
+      card.id = 'scaleGuideCard';
+      card.className = 'scale-guide-card';
+      card.innerHTML = `
+        <div class="scale-guide-title">How to Read This Dashboard — Risk Score Scale (0–100) &amp; Methods</div>
+        <div class="scale-pills">
+          <div class="scale-pill low"><strong>Low (0 – 24.9)</strong>Normal spending. Safe to approve.</div>
+          <div class="scale-pill med"><strong>Medium (25 – 49.9)</strong>Slight warning. Quick review advised.</div>
+          <div class="scale-pill high"><strong>High (50 – 74.9)</strong>Strong anomaly or rule breach. Check receipt.</div>
+          <div class="scale-pill crit"><strong>Critical (75 – 100)</strong>Multiple detectors agree. Urgent audit!</div>
+        </div>
+        <div class="detector-legend">
+          <span><b>K-Means (AI):</b> Distance from normal group</span>
+          <span><b>Isolation Forest (AI):</b> Tree split outlier check</span>
+          <span><b>LOF (AI):</b> Local density neighbor check</span>
+          <span><b>Category IQR (IDA):</b> Per-category math fence</span>
+          <span><b>Duplicates &amp; Rules:</b> Double claims, weekend &amp; limit checks</span>
+        </div>
+      `;
+      mainArea.insertBefore(card, mainArea.firstChild);
+    }
+
+    // B. Inject compact Project Overview Map into left sidebar if present
+    const sidebar = document.querySelector('aside, .sidebar, nav.side-nav');
+    if (sidebar && !document.getElementById('sidebarOverviewMap')) {
+      const box = document.createElement('div');
+      box.id = 'sidebarOverviewMap';
+      box.className = 'sidebar-overview-map';
+      box.innerHTML = `
+        <strong>System Overview (AI + IDA)</strong>
+        1. Ingest &amp; Clean CSV/Excel<br/>
+        2. ML Ensemble (K-Means, IF, LOF)<br/>
+        3. Stats (Category IQR, Duplicates)<br/>
+        4. Risk Score (0–100 Consensus)<br/>
+        5. Review, Triage &amp; Yasir Copilot
+      `;
+      sidebar.appendChild(box);
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', injectExaminerGuides);
+  const obs = new MutationObserver(injectExaminerGuides);
+  obs.observe(document.body, { childList: true, subtree: true });
+})();
