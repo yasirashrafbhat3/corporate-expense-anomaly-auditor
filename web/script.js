@@ -780,363 +780,171 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 
-// --- Examiner-Friendly Risk Scale Guide & Left Sidebar Overview Map ---
+// --- FINAL CLEAN FIX: Sidebar Toggle, Vertical Dock, Bearing Engine & Following Multi-Cursors ---
 (function () {
-  function injectExaminerGuides() {
-    // A. Inject Risk Scale & Method Guide above charts if not present
-    const mainArea = document.querySelector('main') || document.querySelector('.dashboard-content') || document.querySelector('#dashboard');
-    if (mainArea && !document.getElementById('scaleGuideCard')) {
-      const card = document.createElement('div');
-      card.id = 'scaleGuideCard';
-      card.className = 'scale-guide-card';
-      card.innerHTML = `
-        <div class="scale-guide-title">How to Read This Dashboard — Risk Score Scale (0–100) &amp; Methods</div>
-        <div class="scale-pills">
-          <div class="scale-pill low"><strong>Low (0 – 24.9)</strong>Normal spending. Safe to approve.</div>
-          <div class="scale-pill med"><strong>Medium (25 – 49.9)</strong>Slight warning. Quick review advised.</div>
-          <div class="scale-pill high"><strong>High (50 – 74.9)</strong>Strong anomaly or rule breach. Check receipt.</div>
-          <div class="scale-pill crit"><strong>Critical (75 – 100)</strong>Multiple detectors agree. Urgent audit!</div>
-        </div>
-        <div class="detector-legend">
-          <span><b>K-Means (AI):</b> Distance from normal group</span>
-          <span><b>Isolation Forest (AI):</b> Tree split outlier check</span>
-          <span><b>LOF (AI):</b> Local density neighbor check</span>
-          <span><b>Category IQR (IDA):</b> Per-category math fence</span>
-          <span><b>Duplicates &amp; Rules:</b> Double claims, weekend &amp; limit checks</span>
-        </div>
-      `;
-      mainArea.insertBefore(card, mainArea.firstChild);
-    }
+  function boot() {
+    ['utilityDockBar','utilCalendarPopup','utilCalcPopup','auditEngineOverlay','miniGraphSquare','sidebarOverviewMap','dsSidebarPanel','fc1','fc2','fc3'].forEach(id => document.getElementById(id)?.remove());
 
-    // B. Inject compact Project Overview Map into left sidebar if present
-    const sidebar = document.querySelector('aside, .sidebar, nav.side-nav');
-    if (sidebar && !document.getElementById('sidebarOverviewMap')) {
-      const box = document.createElement('div');
-      box.id = 'sidebarOverviewMap';
-      box.className = 'sidebar-overview-map';
-      box.innerHTML = `
-        <strong>System Overview (AI + IDA)</strong>
-        1. Ingest &amp; Clean CSV/Excel<br/>
-        2. ML Ensemble (K-Means, IF, LOF)<br/>
-        3. Stats (Category IQR, Duplicates)<br/>
-        4. Risk Score (0–100 Consensus)<br/>
-        5. Review, Triage &amp; Yasir Copilot
-      `;
-      sidebar.appendChild(box);
-    }
-  }
+    // 1. Wire Sidebar X close button & Hamburger reopen button
+    const wireSidebar = () => {
+      const sb = document.querySelector('aside, .sidebar, nav.side-nav');
+      if (!sb) return;
+      const closeSb = e => { e?.preventDefault(); sb.classList.add('sidebar-collapsed'); document.body.classList.add('sidebar-is-closed'); };
+      const toggleSb = () => {
+        if (sb.classList.contains('sidebar-collapsed')) { sb.classList.remove('sidebar-collapsed'); document.body.classList.remove('sidebar-is-closed'); }
+        else closeSb();
+      };
+      sb.querySelectorAll('button, [role="button"]').forEach(b => {
+        const t = (b.textContent || '').trim(), a = (b.getAttribute('aria-label') || '').toLowerCase(), c = (b.className || '').toLowerCase();
+        if ((t === '×' || t === '✕' || a.includes('close') || c.includes('close') || b.querySelector('svg line')) && !b.dataset.cw) {
+          b.dataset.cw = '1'; b.addEventListener('click', closeSb);
+        }
+      });
+      document.querySelectorAll('button, [role="button"]').forEach(b => {
+        if (sb.contains(b)) return;
+        const t = (b.textContent || '').trim(), a = (b.getAttribute('aria-label') || '').toLowerCase(), c = (b.className || '').toLowerCase();
+        if ((t === '☰' || a.includes('menu') || a.includes('sidebar') || c.includes('menu')) && !b.dataset.ow) {
+          b.dataset.ow = '1'; b.addEventListener('click', toggleSb);
+        }
+      });
+    };
+    wireSidebar();
+    new MutationObserver(wireSidebar).observe(document.body, { childList: true, subtree: true });
 
-  document.addEventListener('DOMContentLoaded', injectExaminerGuides);
-  const obs = new MutationObserver(injectExaminerGuides);
-  obs.observe(document.body, { childList: true, subtree: true });
-})();
-
-
-// --- Executive Utility Dock: Top-Right Vertical Icons, Minimal Graph Square & Multi-Cursor Upload Engine ---
-(function () {
-  function initFinalPolish() {
-    // Cleanup old injected elements
-    document.getElementById('utilityDockBar')?.remove();
-    document.getElementById('utilCalendarPopup')?.remove();
-    document.getElementById('utilCalcPopup')?.remove();
-    document.getElementById('dsSidebarPanel')?.remove();
-    document.getElementById('sidebarOverviewMap')?.remove();
-    document.getElementById('auditEngineOverlay')?.remove();
-
+    // 2. Top-Right Vertical Apple Icons
     const now = new Date();
-    const monthShort = now.toLocaleString('en-US', { month: 'short' }).toUpperCase();
-    const dayNum = now.getDate();
-
-    // 1. Top-Right Vertical Apple-Style Icon Dock
     const bar = document.createElement('div');
-    bar.id = 'utilityDockBar';
-    bar.className = 'utility-dock-bar';
+    bar.id = 'utilityDockBar'; bar.className = 'utility-dock-bar';
     bar.innerHTML = `
-      <button type="button" class="apple-icon-btn" id="utilClockBtn" title="Live Analog Clock" style="background:#0f172a;">
-        <svg viewBox="0 0 100 100" width="34" height="34" aria-label="Clock">
-          <circle cx="50" cy="50" r="46" fill="#0f172a" stroke="#334155" stroke-width="3"/>
-          <circle cx="50" cy="50" r="41" fill="#ffffff"/>
-          <line x1="50" y1="13" x2="50" y2="19" stroke="#0f172a" stroke-width="3" stroke-linecap="round"/>
-          <line x1="50" y1="81" x2="50" y2="87" stroke="#0f172a" stroke-width="3" stroke-linecap="round"/>
-          <line x1="13" y1="50" x2="19" y2="50" stroke="#0f172a" stroke-width="3" stroke-linecap="round"/>
-          <line x1="81" y1="50" x2="87" y2="50" stroke="#0f172a" stroke-width="3" stroke-linecap="round"/>
+      <button type="button" class="apple-icon-btn" id="utilClockBtn" title="Clock" style="background:#0f172a;">
+        <svg viewBox="0 0 100 100" width="34" height="34">
+          <circle cx="50" cy="50" r="46" fill="#0f172a"/><circle cx="50" cy="50" r="41" fill="#fff"/>
           <line id="clockHour" x1="50" y1="50" x2="50" y2="28" stroke="#0f172a" stroke-width="4.5" stroke-linecap="round"/>
           <line id="clockMin" x1="50" y1="50" x2="50" y2="19" stroke="#0f172a" stroke-width="3" stroke-linecap="round"/>
           <line id="clockSec" x1="50" y1="55" x2="50" y2="17" stroke="#ef4444" stroke-width="1.8" stroke-linecap="round"/>
-          <circle cx="50" cy="50" r="3.2" fill="#ef4444"/>
+          <circle cx="50" cy="50" r="3" fill="#ef4444"/>
         </svg>
       </button>
       <button type="button" class="apple-icon-btn" id="utilCalBtn" title="Calendar">
-        <div class="apple-cal-icon">
-          <div class="apple-cal-month">${monthShort}</div>
-          <div class="apple-cal-day">${dayNum}</div>
-        </div>
+        <div class="apple-cal-icon"><div class="apple-cal-month">${now.toLocaleString('en-US',{month:'short'}).toUpperCase()}</div><div class="apple-cal-day">${now.getDate()}</div></div>
       </button>
-      <button type="button" class="apple-icon-btn" id="utilCalcBtn" title="AI Rectangular Calculator">
-        <div class="apple-calc-icon">
-          <span>+</span><span>−</span>
-          <span>×</span><span class="op">=</span>
-        </div>
-      </button>
-    `;
+      <button type="button" class="apple-icon-btn" id="utilCalcBtn" title="AI Calculator">
+        <div class="apple-calc-icon"><span>+</span><span>−</span><span>×</span><span class="op">=</span></div>
+      </button>`;
     document.body.appendChild(bar);
-
-    const updateClock = () => {
-      const d = new Date();
-      const s = d.getSeconds(), m = d.getMinutes() + s / 60, h = (d.getHours() % 12) + m / 60;
-      document.getElementById('clockHour')?.setAttribute('transform', `rotate(${h * 30} 50 50)`);
-      document.getElementById('clockMin')?.setAttribute('transform', `rotate(${m * 6} 50 50)`);
-      document.getElementById('clockSec')?.setAttribute('transform', `rotate(${s * 6} 50 50)`);
+    const tick = () => {
+      const d = new Date(), s = d.getSeconds(), m = d.getMinutes() + s/60, h = (d.getHours()%12) + m/60;
+      document.getElementById('clockHour')?.setAttribute('transform', `rotate(${h*30} 50 50)`);
+      document.getElementById('clockMin')?.setAttribute('transform', `rotate(${m*6} 50 50)`);
+      document.getElementById('clockSec')?.setAttribute('transform', `rotate(${s*6} 50 50)`);
     };
-    updateClock();
-    setInterval(updateClock, 1000);
+    tick(); setInterval(tick, 1000);
 
-    // Calendar Popup
-    const calPop = document.createElement('div');
-    calPop.id = 'utilCalendarPopup';
-    calPop.className = 'util-popup';
-    document.body.appendChild(calPop);
-
+    // Calendar & Calculator Popups
+    const calPop = document.createElement('div'); calPop.id = 'utilCalendarPopup'; calPop.className = 'util-popup'; document.body.appendChild(calPop);
     const renderCal = () => {
       const d = new Date(), y = d.getFullYear(), mo = d.getMonth();
-      const title = d.toLocaleString('en-IN', { month: 'long', year: 'numeric' });
       const first = new Date(y, mo, 1).getDay(), total = new Date(y, mo + 1, 0).getDate();
       let cells = ['Su','Mo','Tu','We','Th','Fr','Sa'].map(x => `<div class="cal-day-name">${x}</div>`).join('');
       for (let i = 0; i < first; i++) cells += `<div class="cal-cell"></div>`;
       for (let i = 1; i <= total; i++) cells += `<div class="cal-cell${i === d.getDate() ? ' today' : ''}">${i}</div>`;
-      calPop.innerHTML = `<div class="cal-header"><span>${title}</span><button type="button" class="calc-close" style="color:#475569" id="closeCalBtn">×</button></div><div class="cal-grid">${cells}</div>`;
+      calPop.innerHTML = `<div class="cal-header"><span>${d.toLocaleString('en-IN',{month:'long',year:'numeric'})}</span><button type="button" class="calc-close" style="color:#475569" id="closeCalBtn">×</button></div><div class="cal-grid">${cells}</div>`;
       calPop.querySelector('#closeCalBtn').onclick = () => calPop.classList.remove('open');
     };
-
-    // Resizable Rectangular AI Calculator Popup
-    const calcPop = document.createElement('div');
-    calcPop.id = 'utilCalcPopup';
-    calcPop.className = 'util-popup';
-    calcPop.innerHTML = `
-      <div class="calc-drag-handle" id="calcDragHandle">
-        <span>AI Calculator (Drag / Resize)</span>
-        <button type="button" class="calc-close" id="closeCalcBtn">×</button>
-      </div>
-      <div class="calc-body">
-        <input type="text" class="calc-display" id="calcDisplay" placeholder="0"/>
-        <div class="calc-ai-row">
-          <input type="text" class="calc-ai-input" id="calcAiInput" placeholder="e.g. 18% of 50000 or sum 48000 47500"/>
-          <button type="button" class="calc-ai-btn" id="calcAiRun">Ask</button>
-        </div>
-        <div class="calc-grid">
-          <button type="button" class="calc-key clr" data-k="C">C</button>
-          <button type="button" class="calc-key op" data-k="(">(</button>
-          <button type="button" class="calc-key op" data-k=")">)</button>
-          <button type="button" class="calc-key op" data-k="/">÷</button>
-          <button type="button" class="calc-key" data-k="7">7</button>
-          <button type="button" class="calc-key" data-k="8">8</button>
-          <button type="button" class="calc-key" data-k="9">9</button>
-          <button type="button" class="calc-key op" data-k="*">×</button>
-          <button type="button" class="calc-key" data-k="4">4</button>
-          <button type="button" class="calc-key" data-k="5">5</button>
-          <button type="button" class="calc-key" data-k="6">6</button>
-          <button type="button" class="calc-key op" data-k="-">−</button>
-          <button type="button" class="calc-key" data-k="1">1</button>
-          <button type="button" class="calc-key" data-k="2">2</button>
-          <button type="button" class="calc-key" data-k="3">3</button>
-          <button type="button" class="calc-key op" data-k="+">+</button>
-          <button type="button" class="calc-key" data-k="0">0</button>
-          <button type="button" class="calc-key" data-k=".">.</button>
-          <button type="button" class="calc-key eq" data-k="=">=</button>
-        </div>
-        <div class="calc-resize-hint">Drag bottom-right corner to resize ↘</div>
-      </div>
-    `;
+    const calcPop = document.createElement('div'); calcPop.id = 'utilCalcPopup'; calcPop.className = 'util-popup';
+    calcPop.innerHTML = `<div class="calc-drag-handle" id="calcDragHandle"><span>AI Calculator</span><button type="button" class="calc-close" id="closeCalcBtn">×</button></div>
+      <div class="calc-body"><input type="text" class="calc-display" id="calcDisplay" placeholder="0"/>
+      <div class="calc-ai-row"><input type="text" class="calc-ai-input" id="calcAiInput" placeholder="e.g. 18% of 50000"/><button type="button" class="calc-ai-btn" id="calcAiRun">Ask</button></div>
+      <div class="calc-grid">
+        <button type="button" class="calc-key clr" data-k="C">C</button><button type="button" class="calc-key op" data-k="(">(</button><button type="button" class="calc-key op" data-k=")">)</button><button type="button" class="calc-key op" data-k="/">÷</button>
+        <button type="button" class="calc-key" data-k="7">7</button><button type="button" class="calc-key" data-k="8">8</button><button type="button" class="calc-key" data-k="9">9</button><button type="button" class="calc-key op" data-k="*">×</button>
+        <button type="button" class="calc-key" data-k="4">4</button><button type="button" class="calc-key" data-k="5">5</button><button type="button" class="calc-key" data-k="6">6</button><button type="button" class="calc-key op" data-k="-">−</button>
+        <button type="button" class="calc-key" data-k="1">1</button><button type="button" class="calc-key" data-k="2">2</button><button type="button" class="calc-key" data-k="3">3</button><button type="button" class="calc-key op" data-k="+">+</button>
+        <button type="button" class="calc-key" data-k="0">0</button><button type="button" class="calc-key" data-k=".">.</button><button type="button" class="calc-key eq" data-k="=">=</button>
+      </div></div>`;
     document.body.appendChild(calcPop);
-
-    document.getElementById('utilCalBtn').onclick = () => {
-      renderCal(); calPop.classList.toggle('open'); calcPop.classList.remove('open');
-    };
-    document.getElementById('utilCalcBtn').onclick = () => {
-      calcPop.classList.toggle('open'); calPop.classList.remove('open');
-    };
+    document.getElementById('utilCalBtn').onclick = () => { renderCal(); calPop.classList.toggle('open'); calcPop.classList.remove('open'); };
+    document.getElementById('utilCalcBtn').onclick = () => { calcPop.classList.toggle('open'); calPop.classList.remove('open'); };
     document.getElementById('closeCalcBtn').onclick = () => calcPop.classList.remove('open');
 
-    // Drag calculator
-    const handle = document.getElementById('calcDragHandle');
-    let drag = false, dx = 0, dy = 0;
-    handle.addEventListener('mousedown', e => {
-      drag = true; const r = calcPop.getBoundingClientRect();
-      dx = e.clientX - r.left; dy = e.clientY - r.top;
-      calcPop.style.right = 'auto'; calcPop.style.left = `${r.left}px`; calcPop.style.top = `${r.top}px`;
-    });
-    document.addEventListener('mousemove', e => {
-      if (!drag) return;
-      calcPop.style.left = `${Math.max(8, e.clientX - dx)}px`;
-      calcPop.style.top = `${Math.max(8, e.clientY - dy)}px`;
-    });
-    document.addEventListener('mouseup', () => { drag = false; });
-
     const disp = document.getElementById('calcDisplay');
-    const evalSafe = expr => {
-      const c = expr.replace(/[^0-9+\-*/().%\s]/g, '').replace(/(\d+)%/g, '($1/100)');
-      if (!c.trim()) return '';
-      try { const res = Function('"use strict";return (' + c + ')')(); return Number.isFinite(res) ? Number(res.toFixed(4)).toString() : 'Error'; }
-      catch { return 'Error'; }
-    };
-    calcPop.querySelectorAll('.calc-key').forEach(b => {
-      b.onclick = () => {
-        const k = b.dataset.k;
-        if (k === 'C') disp.value = '';
-        else if (k === '=') disp.value = evalSafe(disp.value);
-        else disp.value += k;
-      };
-    });
+    const evalSafe = e => { const c = e.replace(/[^0-9+\-*/().%\s]/g,'').replace(/(\d+)%/g,'($1/100)'); try { const r = Function('"use strict";return ('+c+')')(); return Number.isFinite(r) ? Number(r.toFixed(4)).toString() : 'Error'; } catch { return 'Error'; } };
+    calcPop.querySelectorAll('.calc-key').forEach(b => b.onclick = () => { const k = b.dataset.k; disp.value = k==='C' ? '' : k==='=' ? evalSafe(disp.value) : disp.value+k; });
     const runAi = () => {
       const q = document.getElementById('calcAiInput').value.trim().toLowerCase();
-      if (!q) return;
       const pct = q.match(/([\d.]+)\s*%\s*of\s*([\d.,]+)/);
-      if (pct) { disp.value = Number(((parseFloat(pct[1]) / 100) * parseFloat(pct[2].replace(/,/g, ''))).toFixed(2)).toString(); return; }
-      if (/^(sum|add|total)\s/.test(q)) {
-        const ns = (q.match(/[\d.]+/g) || []).map(Number);
-        disp.value = Number(ns.reduce((a, b) => a + b, 0).toFixed(2)).toString(); return;
-      }
-      if (/^(avg|average)\s/.test(q)) {
-        const ns = (q.match(/[\d.]+/g) || []).map(Number);
-        disp.value = ns.length ? Number((ns.reduce((a, b) => a + b, 0) / ns.length).toFixed(2)).toString() : '0'; return;
-      }
+      if (pct) { disp.value = Number(((parseFloat(pct[1])/100)*parseFloat(pct[2].replace(/,/g,''))).toFixed(2)).toString(); return; }
       disp.value = evalSafe(q);
     };
     document.getElementById('calcAiRun').onclick = runAi;
-    document.getElementById('calcAiInput').onkeydown = e => { if (e.key === 'Enter') runAi(); };
 
-    // 2. Single Minimal Graph Square on Left Sidebar (Nothing Else)
-    const ensureGraphSquare = () => {
-      const sb = document.querySelector('aside, .sidebar, nav.side-nav');
-      if (sb && !document.getElementById('miniGraphSquare')) {
-        const sq = document.createElement('div');
-        sq.id = 'miniGraphSquare';
-        sq.className = 'mini-graph-square';
-        sq.title = 'Analytics Overview';
-        sq.innerHTML = `
-          <svg viewBox="0 0 100 100" width="100%" height="100%" aria-label="Mini Graph">
-            <rect x="8" y="8" width="84" height="84" rx="10" fill="none" stroke="rgba(148,163,184,0.2)" stroke-width="1.5"/>
-            <polyline points="14,72 32,56 48,62 66,34 86,22" fill="none" stroke="#14b8a6" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-            <circle cx="32" cy="56" r="3.5" fill="#0f172a"/>
-            <circle cx="66" cy="34" r="3.5" fill="#0f172a"/>
-            <circle cx="86" cy="22" r="4.5" fill="#ef4444"/>
-          </svg>
-        `;
-        sb.appendChild(sq);
-      }
-    };
-    ensureGraphSquare();
-    new MutationObserver(ensureGraphSquare).observe(document.body, { childList: true, subtree: true });
-
-    // 3. Trendy Multi-Cursor Live Audit Engine Overlay on File Upload / Audit Fetch
-    const overlay = document.createElement('div');
-    overlay.id = 'auditEngineOverlay';
-    overlay.innerHTML = `
-      <div class="engine-card">
-        <span class="mc-badge mc-1">↗ AI Ensemble</span>
-        <span class="mc-badge mc-2">↗ IQR Engine</span>
-        <span class="mc-badge mc-3">↗ Risk Scorer</span>
-        <div class="engine-ring"></div>
-        <div class="engine-title">Running Audit Engine…</div>
-        <div class="engine-sub" id="engineStepText">Scanning schema &amp; cleaning rows</div>
-        <div class="engine-bar"><div class="engine-bar-fill"></div></div>
-      </div>
-    `;
+    // 3. Mechanical Bearing/Gear Upload Engine Overlay
+    const overlay = document.createElement('div'); overlay.id = 'auditEngineOverlay';
+    overlay.innerHTML = `<div class="engine-card">
+      <svg viewBox="0 0 180 120" width="160" height="106" style="margin:0 auto;display:block;">
+        <g class="gear-spin-cw">
+          <circle cx="60" cy="60" r="34" fill="none" stroke="#14b8a6" stroke-width="6" stroke-dasharray="10 8"/>
+          <circle cx="60" cy="60" r="22" fill="#0b1220" stroke="#2dd4bf" stroke-width="3"/>
+          <circle cx="60" cy="60" r="7" fill="#2dd4bf"/>
+        </g>
+        <g class="gear-spin-ccw">
+          <circle cx="122" cy="86" r="22" fill="none" stroke="#38bdf8" stroke-width="5" stroke-dasharray="8 6"/>
+          <circle cx="122" cy="86" r="13" fill="#0b1220" stroke="#38bdf8" stroke-width="2.5"/>
+          <circle cx="122" cy="86" r="5" fill="#38bdf8"/>
+        </g>
+      </svg>
+      <div class="engine-title">Audit Engine Running…</div>
+      <div class="engine-sub" id="engineStepText">Parsing schema &amp; bearings online</div>
+      <div class="engine-bar"><div class="engine-bar-fill"></div></div>
+    </div>`;
     document.body.appendChild(overlay);
 
-    const steps = [
-      'Scanning schema & cleaning rows',
-      'Running K-Means, Isolation Forest & LOF',
-      'Checking Category-wise IQR & duplicates',
-      'Calibrating 0–100 risk consensus scores'
-    ];
-    let stepTimer = null;
-    const showEngine = () => {
-      let idx = 0;
-      const lbl = document.getElementById('engineStepText');
-      if (lbl) lbl.textContent = steps[0];
-      overlay.classList.add('active');
-      clearInterval(stepTimer);
-      stepTimer = setInterval(() => {
-        idx = (idx + 1) % steps.length;
-        if (lbl) lbl.textContent = steps[idx];
-      }, 900);
-    };
-    const hideEngine = () => {
-      clearInterval(stepTimer);
-      overlay.classList.remove('active');
+    // 4. Larger Multi-Cursors That Follow Your Mouse After Upload Completes
+    const cursors = [
+      { id: 'fc1', label: '↗ AI Ensemble', x: 100, y: 100, lag: 0.14, ox: 22, oy: 18 },
+      { id: 'fc2', label: '↗ IQR Engine',  x: 100, y: 100, lag: 0.09, ox: -28, oy: 38 },
+      { id: 'fc3', label: '↗ Risk Scorer', x: 100, y: 100, lag: 0.055, ox: 34, oy: -26 },
+    ].map(c => {
+      const el = document.createElement('div');
+      el.id = c.id; el.className = 'follow-cursor-badge'; el.textContent = c.label;
+      document.body.appendChild(el);
+      return { ...c, el };
+    });
+
+    let mx = window.innerWidth / 2, my = window.innerHeight / 2, followActive = false;
+    document.addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; });
+    function animCursors() {
+      if (followActive) {
+        cursors.forEach(c => {
+          c.x += (mx + c.ox - c.x) * c.lag;
+          c.y += (my + c.oy - c.y) * c.lag;
+          c.el.style.transform = `translate(${c.x}px, ${c.y}px)`;
+        });
+      }
+      requestAnimationFrame(animCursors);
+    }
+    animCursors();
+
+    const activateFollow = () => {
+      followActive = true;
+      cursors.forEach(c => c.el.classList.add('active'));
+      setTimeout(() => { followActive = false; cursors.forEach(c => c.el.classList.remove('active')); }, 12000);
     };
 
-    // Hook fetch automatically for /api/upload and /api/audit
-    if (!window.__engineFetchHooked) {
-      window.__engineFetchHooked = true;
-      const origFetch = window.fetch.bind(window);
+    if (!window.__finalFetchHook) {
+      window.__finalFetchHook = true;
+      const orig = window.fetch.bind(window);
       window.fetch = async (...args) => {
-        const url = String(args[0] || '');
-        const isAudit = url.includes('/api/upload') || url.includes('/api/audit');
-        if (isAudit) showEngine();
-        try { return await origFetch(...args); }
-        finally { if (isAudit) setTimeout(hideEngine, 250); }
+        const u = String(args[0] || '');
+        const isAudit = u.includes('/api/upload') || u.includes('/api/audit');
+        if (isAudit) overlay.classList.add('active');
+        try { return await orig(...args); }
+        finally {
+          if (isAudit) setTimeout(() => { overlay.classList.remove('active'); activateFollow(); }, 250);
+        }
       };
     }
   }
-
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initFinalPolish);
-  else initFinalPolish();
-})();
-
-
-// --- Sidebar Close Button Fix ---
-(function () {
-  function wireSidebarToggle() {
-    const sidebar = document.querySelector('aside, .sidebar, nav.side-nav');
-    if (!sidebar) return;
-
-    const closeSidebar = (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      sidebar.classList.add('sidebar-collapsed');
-      sidebar.classList.remove('open', 'active', 'show');
-      document.body.classList.add('sidebar-is-closed');
-    };
-
-    const openSidebar = (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      sidebar.classList.remove('sidebar-collapsed');
-      sidebar.classList.add('open');
-      document.body.classList.remove('sidebar-is-closed');
-    };
-
-    // Find any X / close button inside the sidebar header
-    sidebar.querySelectorAll('button, [role="button"]').forEach(btn => {
-      const txt = (btn.textContent || '').trim();
-      const aria = (btn.getAttribute('aria-label') || '').toLowerCase();
-      const cls = (btn.className || '').toLowerCase();
-      const hasCloseIcon = txt === '×' || txt === '✕' || txt === 'X' || aria.includes('close') || cls.includes('close') || btn.querySelector('svg line');
-      if (hasCloseIcon && !btn.dataset.closeWired) {
-        btn.dataset.closeWired = '1';
-        btn.addEventListener('click', closeSidebar);
-      }
-    });
-
-    // Find any hamburger / menu reopen button outside the sidebar
-    document.querySelectorAll('button, [role="button"]').forEach(btn => {
-      if (sidebar.contains(btn)) return;
-      const aria = (btn.getAttribute('aria-label') || '').toLowerCase();
-      const cls = (btn.className || '').toLowerCase();
-      const txt = (btn.textContent || '').trim();
-      const isMenu = txt === '☰' || aria.includes('menu') || aria.includes('sidebar') || cls.includes('menu') || cls.includes('hamburger');
-      if (isMenu && !btn.dataset.openWired) {
-        btn.dataset.openWired = '1';
-        btn.addEventListener('click', () => {
-          if (sidebar.classList.contains('sidebar-collapsed')) openSidebar({ preventDefault(){}, stopPropagation(){} });
-          else closeSidebar({ preventDefault(){}, stopPropagation(){} });
-        });
-      }
-    });
-  }
-
-  document.addEventListener('DOMContentLoaded', wireSidebarToggle);
-  new MutationObserver(wireSidebarToggle).observe(document.body, { childList: true, subtree: true });
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
 })();
