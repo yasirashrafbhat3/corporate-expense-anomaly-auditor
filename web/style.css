@@ -634,3 +634,110 @@ body.is-landing .scroll-progress-bar{display:none}
 @keyframes mcMove1 { 0%,100% { transform: translate(0,0); } 50% { transform: translate(48px, 26px); } }
 @keyframes mcMove2 { 0%,100% { transform: translate(0,0); } 50% { transform: translate(-52px, -22px); } }
 @keyframes mcMove3 { 0%,100% { transform: translate(0,0); } 50% { transform: translate(-34px, 38px); } }
+
+
+/* --- Light Rich Executive Theme Override --- */
+:root {
+  --bg: #f7f5f0;
+  --bg-soft: #efeae1;
+  --surface: #ffffff;
+  --surface-muted: #faf8f4;
+  --border: #e7e2d8;
+  --ink: #1c1917;
+  --ink-muted: #57534e;
+  --accent: #0f5132;
+  --accent-hover: #0a3622;
+  --gold: #b08946;
+}
+
+body {
+  background: linear-gradient(180deg, #faf8f4 0%, #f3efe7 100%) !important;
+  color: var(--ink) !important;
+}
+
+/* Crisp warm-white cards */
+.card,
+.kpi-card,
+.scale-guide-card,
+.panel,
+section > div[class*="card"],
+.utility-dock-bar {
+  background: rgba(255, 255, 255, 0.96) !important;
+  border: 1px solid var(--border) !important;
+  box-shadow: 0 6px 22px rgba(28, 25, 23, 0.05) !important;
+}
+
+/* Header & Sidebar */
+header, .top-bar, .navbar {
+  background: rgba(250, 248, 244, 0.92) !important;
+  border-bottom: 1px solid var(--border) !important;
+}
+aside, .sidebar, nav.side-nav {
+  background: #f5f2eb !important;
+  border-right: 1px solid var(--border) !important;
+}
+
+/* Typography */
+h1, h2, h3, h4, strong, th {
+  color: var(--ink) !important;
+}
+p, .muted, .subtitle, td {
+  color: var(--ink-muted) !important;
+}
+
+/* Rich Forest Emerald primary buttons */
+button.primary,
+.btn-primary,
+.calc-ai-btn,
+button[type="submit"] {
+  background: var(--accent) !important;
+  color: #ffffff !important;
+  border-color: var(--accent) !important;
+}
+button.primary:hover,
+.btn-primary:hover,
+.calc-ai-btn:hover,
+button[type="submit"]:hover {
+  background: var(--accent-hover) !important;
+}
+
+/* Secondary / outline buttons */
+button.secondary, .btn-secondary {
+  background: #ffffff !important;
+  color: var(--ink) !important;
+  border: 1px solid #d6d0c4 !important;
+}
+
+/* Clean editorial table headers */
+thead th {
+  background: #f2ede3 !important;
+  color: #292524 !important;
+  border-bottom: 1px solid #d6d0c4 !important;
+}
+tbody tr:hover {
+  background: #faf8f4 !important;
+}
+
+/* Minimal graph square on left sidebar */
+.mini-graph-square {
+  background: #ffffff !important;
+  border: 1px solid var(--border) !important;
+  box-shadow: 0 4px 12px rgba(28, 25, 23, 0.04) !important;
+}
+
+/* Upload Engine Overlay (warm dark espresso glass, no neon) */
+#auditEngineOverlay .engine-card {
+  background: #1c1917 !important;
+  border: 1px solid rgba(176, 137, 70, 0.45) !important;
+}
+#auditEngineOverlay .engine-ring {
+  border-color: rgba(176, 137, 70, 0.22) !important;
+  border-top-color: #b08946 !important;
+  border-right-color: #0f5132 !important;
+}
+#auditEngineOverlay .engine-bar-fill {
+  background: linear-gradient(90deg, #0f5132, #b08946, #d4af6a) !important;
+}
+.mc-1 { background: #0f5132 !important; }
+.mc-2 { background: #78350f !important; }
+.mc-3 { background: #44403c !important; }
