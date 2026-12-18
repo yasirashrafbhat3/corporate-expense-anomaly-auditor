@@ -428,21 +428,10 @@ body.is-landing .scroll-progress-bar{display:none}
 
 
 /* --- FINAL CLEAN FIX: High-Contrast Light Theme, Clean Sidebar, Bearing Engine & Multi-Cursor Trail --- */
-@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
-
-body, button, input, select, textarea {
-  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif !important;
-  -webkit-font-smoothing: antialiased;
-}
 body {
   background: #f4f5f7 !important;
   color: #0f172a !important;
 }
-.kpi-val, td, .calc-display, .num {
-  font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace !important;
-  font-variant-numeric: tabular-nums;
-}
-
 /* Fix Left Sidebar: Clean Light Surface + Crisp DARK Readable Text */
 aside, .sidebar, nav.side-nav {
   background: #0f172a !important;
@@ -628,3 +617,25 @@ thead th {
 #fc1 { background: #0f5132; }
 #fc2 { background: #1d4ed8; }
 #fc3 { background: #6d28d9; }
+
+/* --- Smooth Clean Reset: No Multi-Cursors, Subtle Engine --- */
+.follow-cursor-badge, #fc1, #fc2, #fc3 {
+  display: none !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+#auditEngineOverlay {
+  background: rgba(15, 23, 42, 0.35) !important;
+  backdrop-filter: blur(6px) !important;
+  transition: opacity 0.2s ease !important;
+}
+.engine-card {
+  background: #ffffff !important;
+  color: #0f172a !important;
+  border: 1px solid #e2e8f0 !important;
+  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.14) !important;
+}
+.engine-title { color: #0f172a !important; font-weight: 700 !important; }
+.engine-sub { color: #64748b !important; }
+.engine-bar { background: #e2e8f0 !important; }
+.engine-bar-fill { background: #0f172a !important; }

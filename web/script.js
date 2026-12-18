@@ -926,7 +926,7 @@ document.addEventListener('DOMContentLoaded', () => {
     animCursors();
 
     const activateFollow = () => {
-      followActive = true;
+      followActive = false;
       cursors.forEach(c => c.el.classList.add('active'));
       setTimeout(() => { followActive = false; cursors.forEach(c => c.el.classList.remove('active')); }, 12000);
     };
