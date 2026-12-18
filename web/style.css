@@ -619,16 +619,16 @@ thead th {
 #fc3 { background: #6d28d9; }
 
 
-/* --- FORMA ROYAL BLUE & WHITE THEME --- */
+/* --- HONEY LAB AMBER & ESPRESSO THEME --- */
 :root {
-  --bg: #f6f8fc;
+  --bg: #fdf8ec;
   --surface: #ffffff;
-  --border: #e2e8f0;
-  --ink: #0b1220;
-  --muted: #475569;
-  --blue: #0b52c9;
-  --blue-dark: #083d99;
-  --blue-soft: #eaf1ff;
+  --border: #ecd9a8;
+  --ink: #24190c;
+  --muted: #5c4628;
+  --honey: #f5b301;
+  --honey-dark: #c98a00;
+  --espresso: #23180c;
 }
 
 body {
@@ -636,15 +636,15 @@ body {
   color: var(--ink) !important;
 }
 
-/* Crisp White Cards with Clean Borders (Forma Studio Style) */
+/* Crisp Warm-White Cards */
 .card, .kpi-card, .panel, .scale-guide-card, section > div[class*="card"] {
   background: #ffffff !important;
   border: 1px solid var(--border) !important;
-  border-radius: 18px !important;
-  box-shadow: 0 8px 24px rgba(11, 18, 32, 0.04) !important;
+  border-radius: 16px !important;
+  box-shadow: 0 8px 22px rgba(36, 25, 12, 0.06) !important;
 }
 
-/* Sharp Readable Typography */
+/* Sharp Readable Espresso Text */
 h1, h2, h3, h4, strong, th, .kpi-val {
   color: var(--ink) !important;
 }
@@ -652,13 +652,13 @@ p, td, .muted, .subtitle {
   color: var(--muted) !important;
 }
 
-/* Royal Blue Left Sidebar (100% Readable White Text) */
+/* Deep Espresso Left Sidebar with Honey Active Pill */
 aside, .sidebar, nav.side-nav {
-  background: linear-gradient(180deg, #0b52c9 0%, #083d99 100%) !important;
-  border-right: none !important;
+  background: linear-gradient(180deg, #23180c 0%, #160f07 100%) !important;
+  border-right: 1px solid #3a2a16 !important;
 }
 aside *, .sidebar *, nav.side-nav * {
-  color: rgba(255, 255, 255, 0.85) !important;
+  color: #f3e6c8 !important;
 }
 aside h1, aside h2, aside h3, aside strong,
 .sidebar h1, .sidebar h2, .sidebar h3, .sidebar strong {
@@ -666,37 +666,38 @@ aside h1, aside h2, aside h3, aside strong,
 }
 aside .active, .sidebar .active,
 aside [aria-current="page"], .sidebar [aria-current="page"] {
-  background: #ffffff !important;
-  color: #0b52c9 !important;
+  background: var(--honey) !important;
+  color: var(--espresso) !important;
   border-radius: 999px !important;
   font-weight: 700 !important;
 }
 aside .active *, .sidebar .active *,
 aside [aria-current="page"] *, .sidebar [aria-current="page"] * {
-  color: #0b52c9 !important;
+  color: var(--espresso) !important;
 }
 
-/* Crisp Pill Buttons (Royal Blue) */
+/* Bold Honey-Gold Primary Buttons */
 button.primary, .btn-primary, button[type="submit"], .calc-ai-btn {
-  background: var(--blue) !important;
-  color: #ffffff !important;
+  background: var(--honey) !important;
+  color: var(--espresso) !important;
   border: none !important;
   border-radius: 999px !important;
-  font-weight: 600 !important;
-  box-shadow: 0 6px 16px rgba(11, 82, 201, 0.22) !important;
+  font-weight: 700 !important;
+  box-shadow: 0 6px 16px rgba(245, 179, 1, 0.30) !important;
 }
 button.primary:hover, .btn-primary:hover, button[type="submit"]:hover {
-  background: var(--blue-dark) !important;
+  background: var(--honey-dark) !important;
+  color: #ffffff !important;
 }
 
-/* Clean White Table Header */
+/* Clean Table Header */
 thead th {
-  background: #f1f5fb !important;
-  color: #0b1220 !important;
-  border-bottom: 1px solid #d5e0f2 !important;
+  background: #fbf1d4 !important;
+  color: var(--espresso) !important;
+  border-bottom: 1px solid #e6cb85 !important;
 }
 tbody tr:hover {
-  background: #f6f9ff !important;
+  background: #fffaf0 !important;
 }
 
 /* Hide leftover extra boxes */
