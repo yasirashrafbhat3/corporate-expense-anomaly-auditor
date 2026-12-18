@@ -707,3 +707,6 @@ tbody tr:hover {
 .follow-cursor-badge {
   display: none !important;
 }
+
+/* Force hide budget section */
+#budget, #budgetSection, .budget-section, [data-section='budget'] { display: none !important; }

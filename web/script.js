@@ -1004,20 +1004,42 @@ document.addEventListener('DOMContentLoaded', () => {
 })();
 
 
-
-// --- Hide Empty Budget vs Actual & Variance Ledger ---
+// --- Force Hide Budget vs Actual & Variance Ledger ---
 (function () {
-  function hideEmptyBudget() {
-    document.querySelectorAll('h1, h2, h3, h4, section, div').forEach(el => {
-      const txt = (el.textContent || '').trim();
-      if (el.tagName.match(/^H[1-4]$/) && (txt === 'Budget vs Actual' || txt === 'Variance Ledger')) {
-        const container = el.closest('section') || el.parentElement;
-        if (container && container.textContent.length < 1500) {
-          container.style.display = 'none';
+  function killBudgetSection() {
+    // Target any heading or element whose exact text is Budget vs Actual or Variance Ledger
+    document.querySelectorAll('h1,h2,h3,h4,h5,div,span,p').forEach(el => {
+      if (el.children.length > 1) return;
+      const t = (el.textContent || '').trim();
+      if (t === 'Budget vs Actual' || t === 'Department Budget vs Actual' || t === 'Variance Ledger') {
+        // Hide the heading itself
+        el.style.setProperty('display', 'none', 'important');
+        // Also hide its closest card/section wrapper if it doesn't contain Audit Investigation
+        let p = el.parentElement;
+        while (p && p !== document.body) {
+          const txt = p.textContent || '';
+          if (txt.includes('Audit Investigation') || txt.includes('Workshop & FDP')) break;
+          if (p.tagName === 'SECTION' || (p.className && /card|panel|box|section|budget|variance/i.test(String(p.className)))) {
+            p.style.setProperty('display', 'none', 'important');
+          }
+          p = p.parentElement;
+        }
+        // Also hide the immediate next sibling if it holds the chart/table
+        const nxt = el.nextElementSibling;
+        if (nxt && !(nxt.textContent || '').includes('Audit Investigation')) {
+          nxt.style.setProperty('display', 'none', 'important');
         }
       }
     });
+
+    // Also hide the "Budget" sidebar link if present
+    document.querySelectorAll('aside a, aside button, .sidebar a, .sidebar button').forEach(a => {
+      if ((a.textContent || '').trim() === 'Budget') {
+        a.style.setProperty('display', 'none', 'important');
+      }
+    });
   }
-  document.addEventListener('DOMContentLoaded', hideEmptyBudget);
-  new MutationObserver(hideEmptyBudget).observe(document.body, { childList: true, subtree: true });
+  killBudgetSection();
+  document.addEventListener('DOMContentLoaded', killBudgetSection);
+  setInterval(killBudgetSection, 400);
 })();
