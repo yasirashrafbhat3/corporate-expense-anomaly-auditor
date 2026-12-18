@@ -741,3 +741,53 @@ tbody tr:hover {
 .mc-1 { background: #0f5132 !important; }
 .mc-2 { background: #78350f !important; }
 .mc-3 { background: #44403c !important; }
+
+
+/* --- Premium Editorial Typography & Sidebar Collapse --- */
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+
+body, button, input, select, textarea {
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif !important;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  letter-spacing: -0.011em;
+}
+
+h1, h2, h3, .kpi-val, .engine-title {
+  letter-spacing: -0.025em !important;
+  font-weight: 700 !important;
+}
+
+.kpi-val, td, .calc-display, .num {
+  font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace !important;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Smooth Sidebar Collapse when clicking the X button */
+aside.sidebar-collapsed,
+.sidebar.sidebar-collapsed,
+nav.side-nav.sidebar-collapsed {
+  transform: translateX(-105%) !important;
+  width: 0 !important;
+  min-width: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: none !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  overflow: hidden !important;
+  transition: transform 0.25s ease, opacity 0.2s ease, width 0.25s ease !important;
+}
+
+aside, .sidebar, nav.side-nav {
+  transition: transform 0.25s ease, opacity 0.2s ease !important;
+}
+
+/* Make main area expand cleanly when sidebar is closed */
+body.sidebar-is-closed main,
+body.sidebar-is-closed .main-content,
+body.sidebar-is-closed .dashboard-content {
+  margin-left: 0 !important;
+  width: 100% !important;
+  max-width: 100% !important;
+}

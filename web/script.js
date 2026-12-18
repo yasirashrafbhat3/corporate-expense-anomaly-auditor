@@ -1084,3 +1084,59 @@ document.addEventListener('DOMContentLoaded', () => {
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initFinalPolish);
   else initFinalPolish();
 })();
+
+
+// --- Sidebar Close Button Fix ---
+(function () {
+  function wireSidebarToggle() {
+    const sidebar = document.querySelector('aside, .sidebar, nav.side-nav');
+    if (!sidebar) return;
+
+    const closeSidebar = (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      sidebar.classList.add('sidebar-collapsed');
+      sidebar.classList.remove('open', 'active', 'show');
+      document.body.classList.add('sidebar-is-closed');
+    };
+
+    const openSidebar = (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      sidebar.classList.remove('sidebar-collapsed');
+      sidebar.classList.add('open');
+      document.body.classList.remove('sidebar-is-closed');
+    };
+
+    // Find any X / close button inside the sidebar header
+    sidebar.querySelectorAll('button, [role="button"]').forEach(btn => {
+      const txt = (btn.textContent || '').trim();
+      const aria = (btn.getAttribute('aria-label') || '').toLowerCase();
+      const cls = (btn.className || '').toLowerCase();
+      const hasCloseIcon = txt === '×' || txt === '✕' || txt === 'X' || aria.includes('close') || cls.includes('close') || btn.querySelector('svg line');
+      if (hasCloseIcon && !btn.dataset.closeWired) {
+        btn.dataset.closeWired = '1';
+        btn.addEventListener('click', closeSidebar);
+      }
+    });
+
+    // Find any hamburger / menu reopen button outside the sidebar
+    document.querySelectorAll('button, [role="button"]').forEach(btn => {
+      if (sidebar.contains(btn)) return;
+      const aria = (btn.getAttribute('aria-label') || '').toLowerCase();
+      const cls = (btn.className || '').toLowerCase();
+      const txt = (btn.textContent || '').trim();
+      const isMenu = txt === '☰' || aria.includes('menu') || aria.includes('sidebar') || cls.includes('menu') || cls.includes('hamburger');
+      if (isMenu && !btn.dataset.openWired) {
+        btn.dataset.openWired = '1';
+        btn.addEventListener('click', () => {
+          if (sidebar.classList.contains('sidebar-collapsed')) openSidebar({ preventDefault(){}, stopPropagation(){} });
+          else closeSidebar({ preventDefault(){}, stopPropagation(){} });
+        });
+      }
+    });
+  }
+
+  document.addEventListener('DOMContentLoaded', wireSidebarToggle);
+  new MutationObserver(wireSidebarToggle).observe(document.body, { childList: true, subtree: true });
+})();
