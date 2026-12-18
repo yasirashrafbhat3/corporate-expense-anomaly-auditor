@@ -830,3 +830,178 @@ document.addEventListener('DOMContentLoaded', () => {
   const obs = new MutationObserver(injectExaminerGuides);
   obs.observe(document.body, { childList: true, subtree: true });
 })();
+
+
+// --- Executive Utility Dock: Live Clock, Calendar & Resizable AI Calculator ---
+(function () {
+  function initUtilityDock() {
+    if (document.getElementById('utilityDockBar')) return;
+
+    const bar = document.createElement('div');
+    bar.id = 'utilityDockBar';
+    bar.className = 'utility-dock-bar';
+    bar.innerHTML = `
+      <button type="button" class="util-chip" id="utilClockBtn" title="Live IST Clock">--:--:--</button>
+      <button type="button" class="util-chip" id="utilCalBtn" title="Open Calendar">Calendar</button>
+      <button type="button" class="util-chip" id="utilCalcBtn" title="Open Resizable AI Calculator">AI Calc</button>
+    `;
+    document.body.appendChild(bar);
+
+    // Calendar Popup
+    const calPop = document.createElement('div');
+    calPop.id = 'utilCalendarPopup';
+    calPop.className = 'util-popup';
+    document.body.appendChild(calPop);
+
+    function renderCalendar() {
+      const now = new Date();
+      const year = now.getFullYear();
+      const month = now.getMonth();
+      const monthName = now.toLocaleString('en-IN', { month: 'long', year: 'numeric' });
+      const firstDay = new Date(year, month, 1).getDay();
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+      const dayNames = ['Su','Mo','Tu','We','Th','Fr','Sa'];
+      let cells = dayNames.map(d => `<div class="cal-day-name">${d}</div>`).join('');
+      for (let i = 0; i < firstDay; i++) cells += `<div class="cal-cell"></div>`;
+      for (let d = 1; d <= daysInMonth; d++) {
+        const isToday = d === now.getDate() ? ' today' : '';
+        cells += `<div class="cal-cell${isToday}">${d}</div>`;
+      }
+      calPop.innerHTML = `<div class="cal-header"><span>${monthName}</span><button type="button" class="calc-close" style="color:#475569" id="closeCalBtn">×</button></div><div class="cal-grid">${cells}</div>`;
+      calPop.querySelector('#closeCalBtn').onclick = () => calPop.classList.remove('open');
+    }
+
+    // Resizable Rectangular AI Calculator Popup
+    const calcPop = document.createElement('div');
+    calcPop.id = 'utilCalcPopup';
+    calcPop.className = 'util-popup';
+    calcPop.innerHTML = `
+      <div class="calc-drag-handle" id="calcDragHandle">
+        <span>AI Rectangular Calculator (Drag / Resize)</span>
+        <button type="button" class="calc-close" id="closeCalcBtn">×</button>
+      </div>
+      <div class="calc-body">
+        <input type="text" class="calc-display" id="calcDisplay" placeholder="0" aria-label="Calculator display" />
+        <div class="calc-ai-row">
+          <input type="text" class="calc-ai-input" id="calcAiInput" placeholder="e.g. 18% of 50000 or sum 48000 47500" />
+          <button type="button" class="calc-ai-btn" id="calcAiRun">Ask</button>
+        </div>
+        <div class="calc-grid">
+          <button type="button" class="calc-key clr" data-k="C">C</button>
+          <button type="button" class="calc-key op" data-k="(">(</button>
+          <button type="button" class="calc-key op" data-k=")">)</button>
+          <button type="button" class="calc-key op" data-k="/">÷</button>
+          <button type="button" class="calc-key" data-k="7">7</button>
+          <button type="button" class="calc-key" data-k="8">8</button>
+          <button type="button" class="calc-key" data-k="9">9</button>
+          <button type="button" class="calc-key op" data-k="*">×</button>
+          <button type="button" class="calc-key" data-k="4">4</button>
+          <button type="button" class="calc-key" data-k="5">5</button>
+          <button type="button" class="calc-key" data-k="6">6</button>
+          <button type="button" class="calc-key op" data-k="-">−</button>
+          <button type="button" class="calc-key" data-k="1">1</button>
+          <button type="button" class="calc-key" data-k="2">2</button>
+          <button type="button" class="calc-key" data-k="3">3</button>
+          <button type="button" class="calc-key op" data-k="+">+</button>
+          <button type="button" class="calc-key" data-k="0">0</button>
+          <button type="button" class="calc-key" data-k=".">.</button>
+          <button type="button" class="calc-key eq" data-k="=">=</button>
+        </div>
+        <div class="calc-resize-hint">Drag bottom-right corner to resize rectangle ↘</div>
+      </div>
+    `;
+    document.body.appendChild(calcPop);
+
+    // Live clock update
+    function tickClock() {
+      const now = new Date();
+      document.getElementById('utilClockBtn').textContent = now.toLocaleTimeString('en-IN', {
+        hour: '2-digit', minute: '2-digit', second: '2-digit'
+      });
+    }
+    tickClock();
+    setInterval(tickClock, 1000);
+
+    // Toggle buttons
+    document.getElementById('utilCalBtn').onclick = () => {
+      renderCalendar();
+      calPop.classList.toggle('open');
+      calcPop.classList.remove('open');
+    };
+    document.getElementById('utilCalcBtn').onclick = () => {
+      calcPop.classList.toggle('open');
+      calPop.classList.remove('open');
+    };
+    document.getElementById('closeCalcBtn').onclick = () => calcPop.classList.remove('open');
+
+    // Drag calculator anywhere
+    const handle = document.getElementById('calcDragHandle');
+    let dragging = false, offX = 0, offY = 0;
+    handle.addEventListener('mousedown', e => {
+      dragging = true;
+      const rect = calcPop.getBoundingClientRect();
+      offX = e.clientX - rect.left;
+      offY = e.clientY - rect.top;
+      calcPop.style.right = 'auto';
+    });
+    document.addEventListener('mousemove', e => {
+      if (!dragging) return;
+      calcPop.style.left = `${Math.max(8, e.clientX - offX)}px`;
+      calcPop.style.top = `${Math.max(8, e.clientY - offY)}px`;
+    });
+    document.addEventListener('mouseup', () => { dragging = false; });
+
+    // Safe math evaluator
+    const disp = document.getElementById('calcDisplay');
+    function evalSafe(expr) {
+      const cleaned = expr.replace(/[^0-9+\-*/().%\s]/g, '').replace(/(\d+)%/g, '($1/100)');
+      if (!cleaned.trim()) return '';
+      try {
+        const res = Function('"use strict";return (' + cleaned + ')')();
+        return Number.isFinite(res) ? Number(res.toFixed(4)).toString() : 'Error';
+      } catch {
+        return 'Error';
+      }
+    }
+
+    calcPop.querySelectorAll('.calc-key').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const k = btn.dataset.k;
+        if (k === 'C') disp.value = '';
+        else if (k === '=') disp.value = evalSafe(disp.value);
+        else disp.value += k;
+      });
+    });
+
+    // Built-in AI natural-language math parser
+    function runAiCalc() {
+      const q = document.getElementById('calcAiInput').value.trim().toLowerCase();
+      if (!q) return;
+      const pctMatch = q.match(/([\d.]+)\s*%\s*of\s*([\d.,]+)/);
+      if (pctMatch) {
+        const p = parseFloat(pctMatch[1]);
+        const v = parseFloat(pctMatch[2].replace(/,/g, ''));
+        disp.value = Number(((p / 100) * v).toFixed(2)).toString();
+        return;
+      }
+      if (q.startsWith('sum ') || q.startsWith('add ') || q.startsWith('total ')) {
+        const nums = (q.match(/[\d.]+/g) || []).map(Number);
+        disp.value = Number(nums.reduce((a, b) => a + b, 0).toFixed(2)).toString();
+        return;
+      }
+      if (q.startsWith('avg ') || q.startsWith('average ')) {
+        const nums = (q.match(/[\d.]+/g) || []).map(Number);
+        disp.value = nums.length ? Number((nums.reduce((a, b) => a + b, 0) / nums.length).toFixed(2)).toString() : '0';
+        return;
+      }
+      disp.value = evalSafe(q);
+    }
+    document.getElementById('calcAiRun').onclick = runAiCalc;
+    document.getElementById('calcAiInput').addEventListener('keydown', e => {
+      if (e.key === 'Enter') runAiCalc();
+    });
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initUtilityDock);
+  else initUtilityDock();
+})();
