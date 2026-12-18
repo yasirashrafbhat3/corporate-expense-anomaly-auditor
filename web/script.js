@@ -832,20 +832,65 @@ document.addEventListener('DOMContentLoaded', () => {
 })();
 
 
-// --- Executive Utility Dock: Live Clock, Calendar & Resizable AI Calculator ---
+// --- Executive Utility Dock: Apple-Style Analog Clock, Calendar & Resizable AI Calculator ---
 (function () {
-  function initUtilityDock() {
-    if (document.getElementById('utilityDockBar')) return;
+  function initDock() {
+    document.getElementById('utilityDockBar')?.remove();
+    document.getElementById('utilCalendarPopup')?.remove();
+    document.getElementById('utilCalcPopup')?.remove();
+
+    const now = new Date();
+    const monthShort = now.toLocaleString('en-US', { month: 'short' }).toUpperCase();
+    const dayNum = now.getDate();
 
     const bar = document.createElement('div');
     bar.id = 'utilityDockBar';
     bar.className = 'utility-dock-bar';
     bar.innerHTML = `
-      <button type="button" class="util-chip" id="utilClockBtn" title="Live IST Clock">--:--:--</button>
-      <button type="button" class="util-chip" id="utilCalBtn" title="Open Calendar">Calendar</button>
-      <button type="button" class="util-chip" id="utilCalcBtn" title="Open Resizable AI Calculator">AI Calc</button>
+      <button type="button" class="apple-icon-btn" id="utilClockBtn" title="Live Analog Clock (IST)" style="background:#0f172a;">
+        <svg viewBox="0 0 100 100" width="38" height="38" aria-label="Live Clock">
+          <circle cx="50" cy="50" r="46" fill="#0f172a" stroke="#334155" stroke-width="3"/>
+          <circle cx="50" cy="50" r="41" fill="#ffffff"/>
+          <line x1="50" y1="13" x2="50" y2="19" stroke="#0f172a" stroke-width="3" stroke-linecap="round"/>
+          <line x1="50" y1="81" x2="50" y2="87" stroke="#0f172a" stroke-width="3" stroke-linecap="round"/>
+          <line x1="13" y1="50" x2="19" y2="50" stroke="#0f172a" stroke-width="3" stroke-linecap="round"/>
+          <line x1="81" y1="50" x2="87" y2="50" stroke="#0f172a" stroke-width="3" stroke-linecap="round"/>
+          <line id="clockHour" x1="50" y1="50" x2="50" y2="28" stroke="#0f172a" stroke-width="4.5" stroke-linecap="round"/>
+          <line id="clockMin" x1="50" y1="50" x2="50" y2="19" stroke="#0f172a" stroke-width="3" stroke-linecap="round"/>
+          <line id="clockSec" x1="50" y1="55" x2="50" y2="17" stroke="#ef4444" stroke-width="1.8" stroke-linecap="round"/>
+          <circle cx="50" cy="50" r="3.2" fill="#ef4444"/>
+        </svg>
+      </button>
+      <button type="button" class="apple-icon-btn" id="utilCalBtn" title="Calendar">
+        <div class="apple-cal-icon">
+          <div class="apple-cal-month">${monthShort}</div>
+          <div class="apple-cal-day">${dayNum}</div>
+        </div>
+      </button>
+      <button type="button" class="apple-icon-btn" id="utilCalcBtn" title="AI Rectangular Calculator">
+        <div class="apple-calc-icon">
+          <span>+</span><span>−</span>
+          <span>×</span><span class="op">=</span>
+        </div>
+      </button>
     `;
     document.body.appendChild(bar);
+
+    // Live Analog Clock Rotation
+    function updateAnalogClock() {
+      const d = new Date();
+      const s = d.getSeconds();
+      const m = d.getMinutes() + s / 60;
+      const h = (d.getHours() % 12) + m / 60;
+      const hEl = document.getElementById('clockHour');
+      const mEl = document.getElementById('clockMin');
+      const sEl = document.getElementById('clockSec');
+      if (hEl) hEl.setAttribute('transform', `rotate(${h * 30} 50 50)`);
+      if (mEl) mEl.setAttribute('transform', `rotate(${m * 6} 50 50)`);
+      if (sEl) sEl.setAttribute('transform', `rotate(${s * 6} 50 50)`);
+    }
+    updateAnalogClock();
+    setInterval(updateAnalogClock, 1000);
 
     // Calendar Popup
     const calPop = document.createElement('div');
@@ -853,21 +898,18 @@ document.addEventListener('DOMContentLoaded', () => {
     calPop.className = 'util-popup';
     document.body.appendChild(calPop);
 
-    function renderCalendar() {
-      const now = new Date();
-      const year = now.getFullYear();
-      const month = now.getMonth();
-      const monthName = now.toLocaleString('en-IN', { month: 'long', year: 'numeric' });
-      const firstDay = new Date(year, month, 1).getDay();
-      const daysInMonth = new Date(year, month + 1, 0).getDate();
-      const dayNames = ['Su','Mo','Tu','We','Th','Fr','Sa'];
-      let cells = dayNames.map(d => `<div class="cal-day-name">${d}</div>`).join('');
-      for (let i = 0; i < firstDay; i++) cells += `<div class="cal-cell"></div>`;
-      for (let d = 1; d <= daysInMonth; d++) {
-        const isToday = d === now.getDate() ? ' today' : '';
-        cells += `<div class="cal-cell${isToday}">${d}</div>`;
+    function renderCal() {
+      const d = new Date();
+      const y = d.getFullYear(), mo = d.getMonth();
+      const title = d.toLocaleString('en-IN', { month: 'long', year: 'numeric' });
+      const first = new Date(y, mo, 1).getDay();
+      const total = new Date(y, mo + 1, 0).getDate();
+      let cells = ['Su','Mo','Tu','We','Th','Fr','Sa'].map(x => `<div class="cal-day-name">${x}</div>`).join('');
+      for (let i = 0; i < first; i++) cells += `<div class="cal-cell"></div>`;
+      for (let i = 1; i <= total; i++) {
+        cells += `<div class="cal-cell${i === d.getDate() ? ' today' : ''}">${i}</div>`;
       }
-      calPop.innerHTML = `<div class="cal-header"><span>${monthName}</span><button type="button" class="calc-close" style="color:#475569" id="closeCalBtn">×</button></div><div class="cal-grid">${cells}</div>`;
+      calPop.innerHTML = `<div class="cal-header"><span>${title}</span><button type="button" class="calc-close" style="color:#475569" id="closeCalBtn">×</button></div><div class="cal-grid">${cells}</div>`;
       calPop.querySelector('#closeCalBtn').onclick = () => calPop.classList.remove('open');
     }
 
@@ -877,13 +919,13 @@ document.addEventListener('DOMContentLoaded', () => {
     calcPop.className = 'util-popup';
     calcPop.innerHTML = `
       <div class="calc-drag-handle" id="calcDragHandle">
-        <span>AI Rectangular Calculator (Drag / Resize)</span>
+        <span>AI Calculator (Drag / Resize)</span>
         <button type="button" class="calc-close" id="closeCalcBtn">×</button>
       </div>
       <div class="calc-body">
-        <input type="text" class="calc-display" id="calcDisplay" placeholder="0" aria-label="Calculator display" />
+        <input type="text" class="calc-display" id="calcDisplay" placeholder="0" aria-label="Display"/>
         <div class="calc-ai-row">
-          <input type="text" class="calc-ai-input" id="calcAiInput" placeholder="e.g. 18% of 50000 or sum 48000 47500" />
+          <input type="text" class="calc-ai-input" id="calcAiInput" placeholder="e.g. 18% of 50000 or sum 48000 47500"/>
           <button type="button" class="calc-ai-btn" id="calcAiRun">Ask</button>
         </div>
         <div class="calc-grid">
@@ -912,19 +954,8 @@ document.addEventListener('DOMContentLoaded', () => {
     `;
     document.body.appendChild(calcPop);
 
-    // Live clock update
-    function tickClock() {
-      const now = new Date();
-      document.getElementById('utilClockBtn').textContent = now.toLocaleTimeString('en-IN', {
-        hour: '2-digit', minute: '2-digit', second: '2-digit'
-      });
-    }
-    tickClock();
-    setInterval(tickClock, 1000);
-
-    // Toggle buttons
     document.getElementById('utilCalBtn').onclick = () => {
-      renderCalendar();
+      renderCal();
       calPop.classList.toggle('open');
       calcPop.classList.remove('open');
     };
@@ -934,74 +965,84 @@ document.addEventListener('DOMContentLoaded', () => {
     };
     document.getElementById('closeCalcBtn').onclick = () => calcPop.classList.remove('open');
 
-    // Drag calculator anywhere
+    // Draggable handle
     const handle = document.getElementById('calcDragHandle');
-    let dragging = false, offX = 0, offY = 0;
+    let drag = false, dx = 0, dy = 0;
     handle.addEventListener('mousedown', e => {
-      dragging = true;
-      const rect = calcPop.getBoundingClientRect();
-      offX = e.clientX - rect.left;
-      offY = e.clientY - rect.top;
-      calcPop.style.right = 'auto';
+      drag = true;
+      const r = calcPop.getBoundingClientRect();
+      dx = e.clientX - r.left;
+      dy = e.clientY - r.top;
+      calcPop.style.transform = 'none';
+      calcPop.style.bottom = 'auto';
+      calcPop.style.left = `${r.left}px`;
+      calcPop.style.top = `${r.top}px`;
     });
     document.addEventListener('mousemove', e => {
-      if (!dragging) return;
-      calcPop.style.left = `${Math.max(8, e.clientX - offX)}px`;
-      calcPop.style.top = `${Math.max(8, e.clientY - offY)}px`;
+      if (!drag) return;
+      calcPop.style.left = `${Math.max(8, e.clientX - dx)}px`;
+      calcPop.style.top = `${Math.max(8, e.clientY - dy)}px`;
     });
-    document.addEventListener('mouseup', () => { dragging = false; });
+    document.addEventListener('mouseup', () => { drag = false; });
 
-    // Safe math evaluator
     const disp = document.getElementById('calcDisplay');
-    function evalSafe(expr) {
-      const cleaned = expr.replace(/[^0-9+\-*/().%\s]/g, '').replace(/(\d+)%/g, '($1/100)');
-      if (!cleaned.trim()) return '';
+    const evalSafe = expr => {
+      const c = expr.replace(/[^0-9+\-*/().%\s]/g, '').replace(/(\d+)%/g, '($1/100)');
+      if (!c.trim()) return '';
       try {
-        const res = Function('"use strict";return (' + cleaned + ')')();
+        const res = Function('"use strict";return (' + c + ')')();
         return Number.isFinite(res) ? Number(res.toFixed(4)).toString() : 'Error';
-      } catch {
-        return 'Error';
-      }
-    }
-
-    calcPop.querySelectorAll('.calc-key').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const k = btn.dataset.k;
+      } catch { return 'Error'; }
+    };
+    calcPop.querySelectorAll('.calc-key').forEach(b => {
+      b.onclick = () => {
+        const k = b.dataset.k;
         if (k === 'C') disp.value = '';
         else if (k === '=') disp.value = evalSafe(disp.value);
         else disp.value += k;
-      });
+      };
     });
-
-    // Built-in AI natural-language math parser
-    function runAiCalc() {
+    const runAi = () => {
       const q = document.getElementById('calcAiInput').value.trim().toLowerCase();
       if (!q) return;
-      const pctMatch = q.match(/([\d.]+)\s*%\s*of\s*([\d.,]+)/);
-      if (pctMatch) {
-        const p = parseFloat(pctMatch[1]);
-        const v = parseFloat(pctMatch[2].replace(/,/g, ''));
-        disp.value = Number(((p / 100) * v).toFixed(2)).toString();
-        return;
+      const pct = q.match(/([\d.]+)\s*%\s*of\s*([\d.,]+)/);
+      if (pct) { disp.value = Number(((parseFloat(pct[1]) / 100) * parseFloat(pct[2].replace(/,/g, ''))).toFixed(2)).toString(); return; }
+      if (/^(sum|add|total)\s/.test(q)) {
+        const ns = (q.match(/[\d.]+/g) || []).map(Number);
+        disp.value = Number(ns.reduce((a, b) => a + b, 0).toFixed(2)).toString(); return;
       }
-      if (q.startsWith('sum ') || q.startsWith('add ') || q.startsWith('total ')) {
-        const nums = (q.match(/[\d.]+/g) || []).map(Number);
-        disp.value = Number(nums.reduce((a, b) => a + b, 0).toFixed(2)).toString();
-        return;
-      }
-      if (q.startsWith('avg ') || q.startsWith('average ')) {
-        const nums = (q.match(/[\d.]+/g) || []).map(Number);
-        disp.value = nums.length ? Number((nums.reduce((a, b) => a + b, 0) / nums.length).toFixed(2)).toString() : '0';
-        return;
+      if (/^(avg|average)\s/.test(q)) {
+        const ns = (q.match(/[\d.]+/g) || []).map(Number);
+        disp.value = ns.length ? Number((ns.reduce((a, b) => a + b, 0) / ns.length).toFixed(2)).toString() : '0'; return;
       }
       disp.value = evalSafe(q);
-    }
-    document.getElementById('calcAiRun').onclick = runAiCalc;
-    document.getElementById('calcAiInput').addEventListener('keydown', e => {
-      if (e.key === 'Enter') runAiCalc();
-    });
+    };
+    document.getElementById('calcAiRun').onclick = runAi;
+    document.getElementById('calcAiInput').onkeydown = e => { if (e.key === 'Enter') runAi(); };
+
+    // Upgrade left sidebar with Data Science Pipeline Card
+    const injectDsPanel = () => {
+      const sb = document.querySelector('aside, .sidebar, nav.side-nav');
+      if (sb && !document.getElementById('dsSidebarPanel')) {
+        const el = document.createElement('div');
+        el.id = 'dsSidebarPanel';
+        el.className = 'ds-sidebar-panel';
+        el.innerHTML = `
+          <div class="ds-sidebar-title">Data Science Pipeline</div>
+          <div class="ds-stage"><b>1. Ingestion</b><span>ETL / Schema</span></div>
+          <div class="ds-stage"><b>2. Cleaning</b><span>Quarantine</span></div>
+          <div class="ds-stage"><b>3. ML Models</b><span>KM · IF · LOF</span></div>
+          <div class="ds-stage"><b>4. Statistics</b><span>Category IQR</span></div>
+          <div class="ds-stage"><b>5. Consensus</b><span>0–100 Risk</span></div>
+          <div class="ds-stage"><b>6. Copilot</b><span>Yasir AI</span></div>
+        `;
+        sb.appendChild(el);
+      }
+    };
+    injectDsPanel();
+    new MutationObserver(injectDsPanel).observe(document.body, { childList: true, subtree: true });
   }
 
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initUtilityDock);
-  else initUtilityDock();
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initDock);
+  else initDock();
 })();
